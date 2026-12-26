@@ -46,12 +46,12 @@
 
   // 光滑玩具質感＋邊緣光
   function toy(o = {}) {
-    const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: 0, ...o });
+    const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: 0, envMapIntensity: .55, ...o });
     m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>',
       'float rimL = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += diffuseColor.rgb * rimL * .55;\n#include <opaque_fragment>'); };
     return m;
   }
-  const M = { toy: toy(), shiny: toy({ metalness: .55, roughness: .24 }),
+  const M = { toy: toy(), shiny: toy({ metalness: .8, roughness: .2, envMapIntensity: 1.1 }),
     outline: new T.MeshBasicMaterial({ color: 0x2a2140, side: T.BackSide, fog: true }) };
   M.outline.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * .035;').replace('#include <common>', '#include <common>'); };
   // MeshBasicMaterial 沒有 normal 屬性時仍可讀取
@@ -133,6 +133,9 @@
       else if (kind === 'jelly') { const s = Math.sin(t * 6) * .05; o.scale.set(1 + s, 1 - s * 1.4, 1 + s); }
       else if (kind === 'sway') { o.rotation.z = Math.sin(t * 4) * .16; o.rotation.x = -.18 * k; }
       else if (kind === 'ear') { o.rotation.z = -o.userData.sign * (.35 + Math.sin(t * 9) * .12); }
+      else if (kind === 'cape') o.rotation.x = .28 + k * .45 + Math.sin(t * 11) * .09 * (.4 + k);
+      else if (kind === 'wing') o.rotation.y = o.userData.sign * (.35 + Math.sin(t * (5 + k * 5)) * .32);
+      else if (kind === 'halo') { o.position.y = .3 + Math.sin(t * 2.2) * .12; o.scale.setScalar(1.1 + Math.sin(t * 4) * .05); }
       else if (kind === 'spin') o.rotation.z = t * (3 + k * 8);
     }
   }
@@ -156,8 +159,25 @@
     });
     return g;
   }
-  function racer(m, paint, wheel) {
-    const g = new T.Group(), k = kart(paint && paint.color || m.kart, wheel || DATA.WHEELS[0], paint && paint.metal), b = monster(m.id);
+  // 成長外觀：2 級披風，3 級再加光翼與光環
+  const glow = {};
+  function grow(b, m, level) {
+    if (level > 1) {
+      const cape = solid([[G.flat([[-.3, 0], [.3, 0], [.62, -.95], [.32, -.82], [0, -1.02], [-.32, -.82], [-.62, -.95]], .05, .03), m.dark, { c2: m.color }]]);
+      cape.position.set(0, 1.12, -.86); cape.userData = { kind: 'cape' }; b.add(cape); b.userData.anim.push(cape);
+      b.add(solid([[G.tor(.6, .09), '#ffd23f', { p: [0, .32, 0], r: [1.57, 0, 0], s: [1.15, 1.15, 1] }], [G.star(.2, .1, .08), '#fff0a0', { p: [0, .32, .76] }]], { mat: M.shiny }));
+    }
+    if (level > 2) {
+      const mat = glow[m.id] || (glow[m.id] = new T.MeshBasicMaterial({ color: C(m.color).lerp(C('#ffffff'), .06).multiplyScalar(1.35), transparent: true, opacity: .78, side: T.DoubleSide, depthWrite: false }));
+      for (const s of [-1, 1]) {
+        const w = new T.Mesh(G.flat([[0, 0], [s * .5, .75], [s * 1.35, 1.15], [s * 1.15, .68], [s * 1.5, .5], [s * 1.05, .22], [s * 1.2, -.1], [s * .5, -.18]], .03, 0), mat);
+        w.position.set(s * .5, 1, -.72); w.userData = { kind: 'wing', sign: s }; b.add(w); b.userData.anim.push(w);
+      }
+      const h = new T.Mesh(G.tor(.95, .035, 6.3, 40), mat); h.rotation.x = 1.57; h.position.y = .25; h.userData = { kind: 'halo' }; b.add(h); b.userData.anim.push(h);
+    }
+  }
+  function racer(m, paint, wheel, level = 1) {
+    const g = new T.Group(), k = kart(paint && paint.color || m.kart, wheel || DATA.WHEELS[0], paint && paint.metal), b = monster(m.id); grow(b, m, level);
     b.position.set(0, .62, -.12); b.scale.setScalar(1.08); g.add(k, b); g.userData = { kart: k, body: b }; return g;
   }
   root.MODELS = { G, merge, solid, monster, animate, racer, kart, M, INK, C };

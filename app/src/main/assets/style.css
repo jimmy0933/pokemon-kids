@@ -40,6 +40,17 @@ h1 span + span { color:var(--sun); font-size:min(17.5vw,10vh,96px); margin-top:-
 .go.buy { background:var(--sun); color:var(--ink); font-size:30px; letter-spacing:0; }
 .go.poor { background:#d8d2e4; }
 
+.who em { display:flex; gap:3px; font-size:21px; } .who em svg { opacity:.22; filter:grayscale(1); } .who em svg.got1 { opacity:1; filter:none; }
+
+.who { padding-right:10px; } .who u { text-decoration:none; background:var(--blue); color:#fff; border-radius:22px; padding:9px 13px; font-size:18px; }
+.who em svg { font-size:17px; } .who em { flex-direction:column-reverse; gap:0; }
+.team { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.team button { position:relative; border:4px solid var(--ink); border-radius:24px; padding:6px 6px 8px; font-size:20px; line-height:1.25; overflow:hidden; }
+.team button.on { outline:5px solid var(--sun); outline-offset:-1px; }
+.team canvas { width:100%; height:min(27vw,15vh,130px); object-fit:contain; display:block; margin:0 auto; }
+.team small { display:block; font-size:14px; color:#4a4163; } .team .badge { position:absolute; top:7px; left:7px; width:32px; height:32px; border-radius:50%; border:3px solid var(--ink); color:#fff; font-size:16px; display:grid; place-items:center; }
+.team .locked canvas { opacity:.45; } .team .cost { position:absolute; right:6px; top:7px; background:var(--paper); border:3px solid var(--ink); border-radius:16px; padding:1px 8px 1px 4px; font-size:17px; }
+
 /* 面板 */
 #sheet,#paused { display:grid; align-items:end; background:rgba(42,33,64,.45); max-width:none; }
 #paused { align-items:center; }

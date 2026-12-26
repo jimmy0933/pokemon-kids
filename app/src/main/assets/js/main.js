@@ -2,15 +2,16 @@
   'use strict';
   const T = THREE, { MONSTERS, TRACKS, PAINTS, WHEELS, PRIZE } = DATA, $ = id => document.getElementById(id);
   const TYPE = Object.fromEntries(MONSTERS.map(m => [m.type, m.color])), KEY = 'monster-racer-v1';
-  const save = Object.assign({ stars: 0, mons: ['ember', 'bubble'], mon: 'ember', tracks: ['meadow'], track: 'meadow', paints: ['own'], paint: 'own', wheels: ['plain'], wheel: 'plain', easy: true, mute: false, best: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+  const save = Object.assign({ stars: 0, mons: ['ember', 'bubble'], mon: 'ember', tracks: ['meadow'], track: 'meadow', paints: ['own'], paint: 'own', wheels: ['plain'], wheel: 'plain', easy: true, mute: false, best: {}, runs: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* 無法存檔時仍可玩 */ } };
   const by = (a, id) => a.find(x => x.id === id) || a[0];
 
   // ---- 畫面 ----
   const renderer = new T.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.NoToneMapping;
+  const post = POST.create(renderer), AT = [0, 3, 8], levelOf = id => AT.filter(n => (save.runs[id] || 0) >= n).length; // 跑 3 場、8 場各長大一次
   const cam = new T.PerspectiveCamera(70, 1, .3, 900); let ratio = Math.min(devicePixelRatio || 1, 2), H = 800;
-  function resize() { const w = innerWidth, h = innerHeight; H = h * ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  function resize() { const w = innerWidth, h = innerHeight; H = h * ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); post.resize(Math.round(w * ratio), Math.round(h * ratio)); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   addEventListener('resize', resize);
 
   // 粒子
@@ -32,12 +33,12 @@
   function dispose(o) { o.traverse(x => { if (x.isInstancedMesh) x.dispose(); if (x.geometry && x.geometry !== pg) x.geometry.dispose(); }); }
   function loadWorld(id) {
     if (track && track.def.id === id) return;
-    if (world) { world.scene.remove(points); hero = null; clearCars(); dispose(world.scene); world.sun.shadow.map && world.sun.shadow.map.dispose(); }
-    track = TRACK.build(by(TRACKS, id)); world = WORLD.build(track); world.scene.add(points);
+    if (world) { world.scene.remove(points); hero = null; clearCars(); dispose(world.scene); world.env.dispose(); world.sun.shadow.map && world.sun.shadow.map.dispose(); }
+    track = TRACK.build(by(TRACKS, id)); world = WORLD.build(track, renderer); world.scene.add(points);
   }
   function drop(o) { if (o) { world.scene.remove(o); dispose(o); } }
   function clearCars() { cars.forEach(c => drop(c.o)); cars = []; beans.forEach(drop); beans = []; }
-  const myRacer = id => MODELS.racer(by(MONSTERS, id), by(PAINTS, save.paint), by(WHEELS, save.wheel));
+  const myRacer = id => MODELS.racer(by(MONSTERS, id), by(PAINTS, save.paint), by(WHEELS, save.wheel), levelOf(id));
   const HS = 52; // 首頁展示位置
   let shown = save.mon;
   function showHero() { drop(hero); hero = myRacer(shown); world.place(hero, HS, 0); hero.userData.hop = clock; track.items.forEach((it, i) => { world.views[i].visible = Math.abs(track.delta(it.s, HS + 6)) > 16; }); }
@@ -57,8 +58,8 @@
     if (u.shell) u.shell.visible = k.shield > 0 || k.frozen > 0;
     if (mode === 'race' && !k.player && track.delta(k.prog, race.player.prog) < -3.4) return; // 鏡頭附近不噴煙
     const back = -1.9 * u.g, ex = p.x + p.tx * back, ez = p.z + p.tz * back;
-    if (k.boost > 0) for (const s of [-.42, .42]) puff(ex - p.tz * s, p.y + k.y + .75, ez + p.tx * s, p.tx * k.v * .55, 1, p.tz * k.v * .55, 1.15, .24, Math.random() < .5 ? '#ffd23f' : k.special === 'dash' ? '#ff4b2b' : '#ff8a2e', 0, -2.6);
-    else if (k.v > 20 && Math.random() < dt * 9) puff(ex, p.y + .4, ez, p.tx * 6, 1.3, p.tz * 6, .6, .35, '#e8e4ee', 0, 1.6);
+    if (k.boost > 0) for (const s of [-.42, .42]) puff(ex - p.tz * s, p.y + k.y + .75, ez + p.tx * s, p.tx * k.v * .55, 1, p.tz * k.v * .55, 1.15, .24, Math.random() < .5 ? '#ffe45c' : k.special === 'dash' ? '#ff4b2b' : '#ff8a2e', 0, -2.6);
+    else if (k.v > 20 && Math.random() < dt * 9) puff(ex, p.y + .4, ez, p.tx * 12, 1.1, p.tz * 12, .4, .26, '#d9d3e2', 0, .8);
     if (Math.abs(lean) > 10 && k.y < .3 && Math.random() < dt * 40) puff(ex - p.tz * Math.sign(lean) * -.9, p.y + .25, ez + p.tx * Math.sign(lean) * -.9, p.tx * 8, 2, p.tz * 8, .5, .4, '#f5efe4', 0, 1.6);
     if (k.fly > 0) puff(p.x + (Math.random() - .5) * 2.6, p.y + k.y, p.z + (Math.random() - .5) * 2.6, 0, -4, 0, .4, .4, '#c9fff4');
     if (k.magnet > 0 && Math.random() < .5) { const a = t * 9; puff(p.x + Math.cos(a) * 2.6, p.y + 1.2, p.z + Math.sin(a) * 2.6, p.tx * k.v * .8, 0, p.tz * k.v * .8, .42, .35, '#ffe45c'); }
@@ -80,7 +81,7 @@
   }
   function paint() {
     const m = by(MONSTERS, shown), own = save.mons.includes(m.id); document.querySelectorAll('.stars').forEach(e => { e.textContent = save.stars; });
-    $('mtype').textContent = m.type; $('mtype').style.background = m.color; $('mname').textContent = m.name; $('mmove').textContent = '絕招：' + m.move;
+    $('mtype').textContent = m.type; $('mtype').style.background = m.color; $('mname').textContent = m.name; $('mmove').textContent = '絕招：' + m.move; $('mlevel').innerHTML = AT.map((_, i) => `<svg class="${i < levelOf(m.id) ? 'got1' : ''}"><use href="#i-star"/></svg>`).join('');
     const g = $('go'); g.className = 'go' + (own ? '' : save.stars >= m.price ? ' buy' : ' buy poor'); g.innerHTML = own ? '出發' : `<svg><use href="#i-star"/></svg>${m.price} 解鎖`;
     document.querySelectorAll('.modes button').forEach(b => { b.classList.toggle('on', (b.dataset.easy === '1') === save.easy); b.setAttribute('aria-pressed', (b.dataset.easy === '1') === save.easy); });
     document.body.classList.toggle('muted', save.mute);
@@ -92,7 +93,7 @@
     mode = 'race'; track.items.forEach((it, i) => { world.views[i].visible = true; }); drop(hero); hero = null; clearCars(); loadWorld(save.track);
     const me = by(MONSTERS, save.mon), foes = MONSTERS.filter(m => m !== me).sort(() => Math.random() - .5).slice(0, 5), list = [me, ...foes];
     race = new RACE.Race({ track, racers: list, easy: save.easy });
-    cars = list.map((m, i) => { const o = i ? MODELS.racer(m, null, WHEELS[i % WHEELS.length]) : myRacer(m.id); world.scene.add(o); return { o, k: race.karts[i], m }; });
+    cars = list.map((m, i) => { const o = i ? MODELS.racer(m, null, WHEELS[i % WHEELS.length], Math.min(levelOf(me.id), 1 + i % 3)) : myRacer(m.id); world.scene.add(o); return { o, k: race.karts[i], m }; });
     count = 3.6; lastCount = 9; endT = 0; camK = { d: race.player.d, fov: 69, shake: 0 }; input.clear(); keys.clear();
     $('ptype').textContent = me.type; $('power').style.setProperty('--c', me.color); show('hud'); drawMapBase(); AUDIO.play(save.track); hud();
   }
@@ -126,7 +127,8 @@
     beans.forEach((o, i) => { const b = race.beans[i]; o.visible = !!b; if (b) { const p = track.pos(b.s, b.d); o.position.set(p.x, p.y + .75, p.z); } });
   }
   function finish() {
-    mode = 'result'; endT = 0; AUDIO.engine(false); const p = race.player.place, win = PRIZE[p - 1] + Math.floor(race.player.stars / 3); save.stars += win; const news = [];
+    mode = 'result'; endT = 0; AUDIO.engine(false); const p = race.player.place, win = PRIZE[p - 1] + Math.floor(race.player.stars / 3); save.stars += win; const news = [], mine = cars[0].m, old = levelOf(mine.id); save.runs[mine.id] = (save.runs[mine.id] || 0) + 1;
+    if (levelOf(mine.id) > old) { news.push(`${mine.name}長大了`); drop(cars[0].o); cars[0].o = myRacer(mine.id); world.scene.add(cars[0].o); put(cars[0].o, race.player, clock, .01); burst(cars[0].o.position, 80, [mine.color, '#ffffff', '#ffe45c'], 12, .7, 7); }
     const i = TRACKS.findIndex(t => t.id === track.def.id), nx = TRACKS[i + 1]; if (nx && !save.tracks.includes(nx.id)) { save.tracks.push(nx.id); news.push('新賽道：' + nx.name); }
     if (!save.best[track.def.id] || p < save.best[track.def.id]) save.best[track.def.id] = p; const mon = MONSTERS.find(m => !save.mons.includes(m.id) && m.price <= save.stars); if (mon) news.push(`可以解鎖${mon.name}了`); store();
     $('rplace').textContent = p; $('prize').textContent = '+' + win; $('news').textContent = news.join('　'); $('board').innerHTML = race.order().map((k, n) => { const m = cars[k.i].m; return `<li class="${k.player ? 'me' : ''}">${n + 1}<i style="background:${m.color}"></i>${m.name}</li>`; }).join('');
@@ -136,22 +138,39 @@
   // ---- 賽道與換裝面板 ----
   const cost = n => `<span class="cost"><svg><use href="#i-star"/></svg>${n}</span>`;
   function shape(def) { const t = TRACK.build(def), m = Math.max(...t.S.map(p => Math.max(Math.abs(p.x), Math.abs(p.z)))) + 14, d = 'M' + t.S.filter((_, i) => i % 4 === 0).map(p => `${p.x.toFixed(0)} ${p.z.toFixed(0)}`).join('L') + 'Z'; return `<svg class="shape" viewBox="${-m} ${-m} ${m * 2} ${m * 2}"><path d="${d}" fill="none" stroke="#2a2140" stroke-width="34" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="18" stroke-linejoin="round"/></svg>`; }
+  // 選手大頭照：用同一套模型即時拍照，等級改變時重拍
+  const photos = {};
+  function photo(m) {
+    const lv = levelOf(m.id), key = m.id + lv; if (photos[key]) return photos[key];
+    const N = 224, sc = new T.Scene(), c = new T.PerspectiveCamera(22, 1, .1, 50), o = MODELS.racer(m, null, null, lv), l = new T.DirectionalLight('#fff1cf', 2.1), rt = new T.WebGLRenderTarget(N, N, { samples: 4 });
+    o.rotation.y = -.32; MODELS.animate(o.userData.body, .4, .2); l.position.set(3, 6, 6); sc.add(o, l, new T.HemisphereLight('#d8efff', '#b48a70', 1.7)); c.position.set(0, 2.7, 9.6); c.lookAt(0, 1.5, 0);
+    renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(sc, c); const px = new Uint8Array(N * N * 4); renderer.readRenderTargetPixels(rt, 0, 0, N, N, px); renderer.setRenderTarget(null); renderer.setClearColor(0, 1); rt.dispose(); dispose(o);
+    const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), im = g.createImageData(N, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = ((N - 1 - y) * N + x) * 4, b = (y * N + x) * 4, al = px[a + 3] / 255 || 1; for (let i = 0; i < 3; i++) im.data[b + i] = 255 * Math.pow(Math.min(1, px[a + i] / 255 / al), 1 / 2.2); im.data[b + 3] = px[a + 3]; }
+    g.putImageData(im, 0, 0); return photos[key] = cv;
+  }
   function sheet(kind) {
-    $('sheetTitle').textContent = kind === 'tracks' ? '選賽道' : '換裝'; $('sheet').dataset.kind = kind; paint();
-    if (kind === 'tracks') $('sheetBody').innerHTML = '<div class="tracks">' + TRACKS.map(t => { const ok = save.tracks.includes(t.id); return `<button class="tcard ${ok ? '' : 'locked'} ${save.track === t.id ? 'on' : ''}" data-track="${t.id}" style="background:linear-gradient(${t.pal.skyTop},${t.pal.skyLow} 48%,${t.pal.ground} 49%,${t.pal.ground2})">${shape(t)}${ok ? '' : '<span class="lk"><svg><use href="#i-lock"/></svg></span>'}${save.best[t.id] ? `<span class="best">最佳第 ${save.best[t.id]} 名</span>` : ''}${t.name}</button>`; }).join('') + '</div>';
+    $('sheetTitle').textContent = { tracks: '選賽道', garage: '換裝', team: '選選手' }[kind]; $('sheet').dataset.kind = kind; paint();
+    if (kind === 'team') {
+      $('sheetBody').innerHTML = '<div class="team">' + MONSTERS.map(m => { const own = save.mons.includes(m.id); return `<button data-mon="${m.id}" class="${own ? '' : 'locked'} ${shown === m.id ? 'on' : ''}" style="background:linear-gradient(${m.color}aa,#fffaf0 78%)"><span class="badge" style="background:${m.dark}">${m.type}</span>${own ? '' : cost(m.price)}<span class="pic"></span>${m.name}<small>${m.move}</small></button>`; }).join('') + '</div>';
+      document.querySelectorAll('.team .pic').forEach((e, i) => e.replaceWith(photo(MONSTERS[i])));
+    } else if (kind === 'tracks') $('sheetBody').innerHTML = '<div class="tracks">' + TRACKS.map(t => { const ok = save.tracks.includes(t.id); return `<button class="tcard ${ok ? '' : 'locked'} ${save.track === t.id ? 'on' : ''}" data-track="${t.id}" style="background:linear-gradient(${t.pal.skyTop},${t.pal.skyLow} 48%,${t.pal.ground} 49%,${t.pal.ground2})">${shape(t)}${ok ? '' : '<span class="lk"><svg><use href="#i-lock"/></svg></span>'}${save.best[t.id] ? `<span class="best">最佳第 ${save.best[t.id]} 名</span>` : ''}${t.name}</button>`; }).join('') + '</div>';
     else { const m = by(MONSTERS, save.mon), row = (list, key, own, style) => '<div class="sw">' + list.map(x => `<button data-kind="${key}" data-id="${x.id}" class="${save[key] === x.id ? 'on' : ''}"><i style="background:${style(x)}"></i>${x.name}${save[own].includes(x.id) ? '' : cost(x.price)}</button>`).join('') + '</div>';
       $('sheetBody').innerHTML = '<h3>車色</h3>' + row(PAINTS, 'paint', 'paints', x => x.color || m.kart) + '<h3>輪胎</h3>' + row(WHEELS, 'wheel', 'wheels', x => `radial-gradient(${x.hub} 38%,${x.tire} 40%)`); }
     show('home', 'sheet');
   }
   $('sheetBody').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.mon) { // 已擁有直接換上；未擁有先看看，回首頁按解鎖
+      const m = by(MONSTERS, b.dataset.mon), own = save.mons.includes(m.id); shown = m.id; if (own) { save.mon = m.id; store(); } AUDIO.fx('tap'); AUDIO.say(own ? `${m.name}，出發吧` : `${m.name}，需要${m.price}顆星星`); showHero(); show('home'); paint(); return;
+    }
     if (b.dataset.track) { const t = by(TRACKS, b.dataset.track); if (!save.tracks.includes(t.id)) { AUDIO.fx('no'); AUDIO.say('先跑完前一條賽道喔'); return; } AUDIO.fx('tap'); AUDIO.say(t.name); if (t.id === save.track) return; save.track = t.id; store(); wipe(() => { loadWorld(t.id); showHero(); show('home'); }); return; }
     const list = b.dataset.kind === 'paint' ? PAINTS : WHEELS, own = b.dataset.kind + 's', x = by(list, b.dataset.id); if (!save[own].includes(x.id)) { if (!spend(x.price)) return; save[own].push(x.id); } else AUDIO.fx('tap');
     save[b.dataset.kind] = x.id; store(); AUDIO.say(x.name); const top = document.querySelector('#sheet .panel').scrollTop; showHero(); sheet('garage'); document.querySelector('#sheet .panel').scrollTop = top;
   };
 
   const tap = (id, fn) => { $(id).onclick = () => { AUDIO.init(); fn(); }; };
-  tap('prev', () => cycle(-1)); tap('next', () => cycle(1)); tap('who', () => { const m = by(MONSTERS, shown); AUDIO.say(`${m.name}，${m.type}屬性。${m.desc}絕招是${m.move}`); });
+  tap('prev', () => cycle(-1)); tap('next', () => cycle(1)); tap('who', () => { AUDIO.fx('tap'); AUDIO.say('選一位選手'); sheet('team'); });
   tap('openTracks', () => { AUDIO.fx('tap'); sheet('tracks'); }); tap('openGarage', () => { AUDIO.fx('tap'); shown = save.mon; showHero(); sheet('garage'); }); tap('closeSheet', () => { AUDIO.fx('tap'); show('home'); paint(); });
   tap('mute', () => { save.mute = !save.mute; AUDIO.mute(save.mute); store(); paint(); }); document.querySelectorAll('.modes button').forEach(b => { b.onclick = () => { AUDIO.init(); save.easy = b.dataset.easy === '1'; store(); paint(); AUDIO.fx('tap'); AUDIO.say(save.easy ? '輕鬆，車子會幫忙轉彎' : '普通，要自己轉彎喔'); }; });
   tap('go', () => { const m = by(MONSTERS, shown); if (!save.mons.includes(m.id)) { if (!spend(m.price)) return; save.mons.push(m.id); save.mon = m.id; store(); paint(); hero.userData.hop = clock; burst(hero.position, 60, ['#ff5d6c', '#ffd23f', '#4fc18b', '#35a8f0'], 11, .5); AUDIO.say(`${m.name}加入了`); return; } save.mon = m.id; store(); AUDIO.fx('tap'); wipe(start); });
@@ -176,9 +195,9 @@
   function tick(now) {
     requestAnimationFrame(tick); const real = Math.max(0, (now - last) / 1000), dt = Math.min(.1, real); last = now; if (mode === 'paused') return; clock += dt; frame(dt);
     // 手機跑不動時自動降低解析度
-    if (!window.__still && real < .5) { slowT += real; if (++frames === 60) { if (slowT / 60 > 1 / 42 && ratio > 1) { ratio = Math.max(1, ratio - .25); resize(); } slowT = frames = 0; } }
+    if (!window.__still && real < .5) { slowT += real; if (++frames === 60) { if (slowT / 60 > 1 / 42 && ratio > 1) { ratio = Math.max(1, ratio - .25); resize(); } else if (slowT / 60 > 1 / 36) post.on = false; slowT = frames = 0; } }
   }
-  const focus = new T.Vector3();
+  const focus = new T.Vector3(); let rush = 0;
   function frame(dt) {
     if (mode === 'race') {
       if (count > 0) { count -= dt; const n = Math.ceil(count); if (n !== lastCount && n <= 3) { lastCount = n; if (n > 0) { big(n); AUDIO.fx('count'); } else { big('衝', false); AUDIO.fx('go'); AUDIO.say('出發'); } } }
@@ -194,7 +213,7 @@
       const p = cars[0].o.position; focus.copy(p);
       if (mode === 'result') { const a = clock * .35, k = race.player, t = track.at(k.prog); cam.fov = 62; cam.position.set(p.x + t.tx * 10 + Math.sin(a) * 2, p.y + 3.4, p.z + t.tz * 10 + Math.cos(a) * 2); cam.lookAt(p.x, p.y - .5, p.z); cam.updateProjectionMatrix(); } else chase(race.player, dt, camK.s === undefined);
     }
-    stepParts(dt); world.update(clock, cam, focus, race, H); renderer.render(world.scene, cam);
+    stepParts(dt); world.update(clock, cam, focus, race, H); rush += ((mode === 'race' && race.player.boost > 0 ? 1 : 0) - rush) * Math.min(1, dt * 6); post.render(world.scene, cam, clock, rush);
   }
   window.GAME = { save, frame, start, home, get race() { return race; }, get mode() { return mode; }, info: () => renderer.info.render, skip() { count = 0; }, reload(id) { save.track = id; } };
   AUDIO.mute(save.mute); if (!save.tracks.includes(save.track)) save.track = 'meadow'; resize(); home(); requestAnimationFrame(t => { last = t; tick(t); });
