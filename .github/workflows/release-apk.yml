@@ -7,56 +7,63 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: pokemon-kids-${{ github.ref }}
+  group: monster-racer-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   android:
-    name: Test and build signed release APK
+    name: Test, build and publish APK
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Run game tests
+        run: node --test tests/*.test.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      # GitHub's Ubuntu Android SDK is preinstalled. Avoid setup-android@v3,
-      # which currently requests a removed legacy SDK package ("tools").
       - name: Install Android SDK 36
         run: |
           SDK_MANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
-          test -x "$SDK_MANAGER"
           "$SDK_MANAGER" --install "platforms;android-36" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - name: Run unit tests
-        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest
-      - name: Decode signing keystore
-        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/keystore.jks
       - name: Build unsigned release APK
         run: gradle --no-daemon --stacktrace :app:assembleRelease
-      - name: Sign release APK with the repo keystore
+      - name: Sign APK
+        if: github.event_name != 'pull_request'
         env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keystore.jks"
+          VERSION="$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)"
+          APK="monster-racer-v$VERSION.apk"
           APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
-          "$APKSIGNER" sign \
-            --ks app/keystore.jks \
-            --ks-pass "env:KEYSTORE_PASSWORD" \
-            --ks-key-alias "$KEY_ALIAS" \
-            --key-pass "env:KEY_PASSWORD" \
-            --out app/build/outputs/apk/release/app-release-signed.apk \
-            app/build/outputs/apk/release/app-release-unsigned.apk
-          "$APKSIGNER" verify --verbose app/build/outputs/apk/release/app-release-signed.apk
-      - name: Upload signed release APK
-        uses: actions/upload-artifact@v4
+          "$APKSIGNER" sign --ks "$RUNNER_TEMP/keystore.jks" --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
+            --out "$APK" app/build/outputs/apk/release/app-release-unsigned.apk
+          "$APKSIGNER" verify --verbose "$APK"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
-          name: pokemon-kids-release-apk
-          path: app/build/outputs/apk/release/app-release-signed.apk
+          name: monster-racer-apk
+          path: ${{ env.APK }}
+      # versionName 沒更新時不會覆蓋既有版本
+      - name: Publish release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then echo "v$VERSION already published"; exit 0; fi
+          awk -v v="## v$VERSION" 'index($0, v) == 1 {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
+          gh release create "v$VERSION" "$APK" --target "$GITHUB_SHA" --title "怪獸衝衝賽車 v$VERSION" --notes-file notes.md --latest
