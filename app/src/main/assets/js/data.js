@@ -2,6 +2,8 @@
 (function (root) {
   'use strict';
   const MONSTERS = [
+    { id: 'dino', name: '角角龍', type: '龍', color: '#2fb8ae', dark: '#e0552c', kart: '#ff8a3c', price: 0,
+      special: 'stomp', move: '恐龍大腳步', desc: '有三支角的小恐龍，最愛吃葉子和跟人賽跑。' },
     { id: 'ember', name: '炭炭', type: '火', color: '#ff6a3d', dark: '#b2321c', kart: '#ffab1a', price: 0,
       special: 'dash', move: '熱呼呼衝刺', desc: '愛睡覺的小煤炭，一興奮頭上就冒火。' },
     { id: 'bubble', name: '泡咚', type: '水', color: '#35c4e8', dark: '#1273a8', kart: '#ff8fb8', price: 0,
@@ -44,23 +46,43 @@
         road: '#6f86b0', curbA: '#ffffff', curbB: '#6b5cf0', sun: '#e2ecff', hemi: '#a9d0ff', hemiG: '#a7bbe6', water: '#6cc7ea' } }
   ];
 
+  // 外觀不同，速度都一樣；color 是原色
+  const CARS = [
+    { id: 'classic', name: '小賽車', price: 0 },
+    { id: 'egg', name: '恐龍蛋車', price: 0 },
+    { id: 'truck', name: '大腳車', color: '#8a4fe0', price: 40 },
+    { id: 'fire', name: '消防車', color: '#ee3b3b', price: 50 },
+    { id: 'digger', name: '挖土機', color: '#ffb41f', price: 50 },
+    { id: 'train', name: '嘟嘟火車', color: '#2f7fe0', price: 60 },
+    { id: 'cake', name: '草莓蛋糕車', color: '#ff7fa6', price: 60 },
+    { id: 'rocket', name: '火箭車', color: '#ff4f4f', price: 80 },
+    { id: 'super', name: '閃電跑車', color: '#1fa8e8', price: 100 }
+  ];
   const PAINTS = [
     { id: 'own', name: '原色', color: null, price: 0 },
     { id: 'red', name: '草莓紅', color: '#f0414e', price: 15 },
     { id: 'blue', name: '天空藍', color: '#2f8cf5', price: 15 },
     { id: 'green', name: '青蘋果', color: '#4cc552', price: 15 },
     { id: 'pink', name: '泡泡糖', color: '#ff7ec0', price: 25 },
+    { id: 'orange', name: '橘子', color: '#ff8a26', price: 15 },
+    { id: 'purple', name: '葡萄紫', color: '#8b4fe0', price: 25 },
+    { id: 'mint', name: '薄荷', color: '#35cdb4', price: 25 },
+    { id: 'white', name: '牛奶白', color: '#f1f1f6', price: 25 },
     { id: 'black', name: '黑夜', color: '#363a52', price: 25 },
-    { id: 'gold', name: '黃金', color: '#ffbf1f', price: 60, metal: true }
+    { id: 'gold', name: '黃金', color: '#ffbf1f', price: 60, metal: true },
+    { id: 'silver', name: '銀河', color: '#b9c6e0', price: 60, metal: true }
   ];
   const WHEELS = [
     { id: 'plain', name: '圓輪胎', hub: '#ffffff', tire: '#30344a', price: 0 },
+    { id: 'dino', name: '腳印輪', hub: '#fff0c9', tire: '#1f8f96', tread: '#ff8a3c', price: 0 },
+    { id: 'mud', name: '越野輪', hub: '#ff9b3d', tire: '#4a3f3a', price: 20 },
     { id: 'flower', name: '花花輪', hub: '#ffd23f', tire: '#ff7ec0', price: 20 },
     { id: 'candy', name: '糖果輪', hub: '#ffffff', tire: '#ee4b5e', price: 30 },
-    { id: 'star', name: '星光輪', hub: '#ffe14d', tire: '#5b46d6', price: 45 }
+    { id: 'star', name: '星光輪', hub: '#ffe14d', tire: '#5b46d6', price: 45 },
+    { id: 'rainbow', name: '彩虹輪', hub: '#ffffff', tire: '#3a3560', tread: '#ff7ec0', price: 60 }
   ];
   const PRIZE = [30, 24, 20, 16, 14, 12]; // 最後一名也有獎勵
 
-  const D = { MONSTERS, TRACKS, PAINTS, WHEELS, PRIZE };
+  const D = { MONSTERS, CARS, TRACKS, PAINTS, WHEELS, PRIZE };
   if (typeof module !== 'undefined') module.exports = D; else root.DATA = D;
 })(typeof window !== 'undefined' ? window : globalThis);

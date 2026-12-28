@@ -1,8 +1,10 @@
 (function () {
   'use strict';
-  const T = THREE, { MONSTERS, TRACKS, PAINTS, WHEELS, PRIZE } = DATA, $ = id => document.getElementById(id);
+  const T = THREE, { MONSTERS, CARS: RIDES, TRACKS, PAINTS, WHEELS, PRIZE } = DATA, $ = id => document.getElementById(id);
   const TYPE = Object.fromEntries(MONSTERS.map(m => [m.type, m.color])), KEY = 'monster-racer-v1';
-  const save = Object.assign({ stars: 0, mons: ['ember', 'bubble'], mon: 'ember', tracks: ['meadow'], track: 'meadow', paints: ['own'], paint: 'own', wheels: ['plain'], wheel: 'plain', easy: true, mute: false, best: {}, runs: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+  const save = Object.assign({ stars: 0, mons: ['dino', 'ember', 'bubble'], mon: 'dino', rides: ['classic', 'egg'], ride: 'egg', tracks: ['meadow'], track: 'meadow', paints: ['own'], paint: 'own', wheels: ['plain', 'dino'], wheel: 'dino', easy: true, mute: false, best: {}, runs: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+  // 舊存檔補上新的免費項目
+  for (const [key, list] of [['mons', MONSTERS], ['rides', RIDES], ['wheels', WHEELS]]) for (const x of list) if (!x.price && !save[key].includes(x.id)) save[key].push(x.id);
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* 無法存檔時仍可玩 */ } };
   const by = (a, id) => a.find(x => x.id === id) || a[0];
 
@@ -38,7 +40,7 @@
   }
   function drop(o) { if (o) { world.scene.remove(o); dispose(o); } }
   function clearCars() { cars.forEach(c => drop(c.o)); cars = []; beans.forEach(drop); beans = []; }
-  const myRacer = id => MODELS.racer(by(MONSTERS, id), by(PAINTS, save.paint), by(WHEELS, save.wheel), levelOf(id));
+  const myRacer = id => MODELS.racer(by(MONSTERS, id), by(PAINTS, save.paint), by(WHEELS, save.wheel), levelOf(id), by(RIDES, save.ride));
   const HS = 52; // 首頁展示位置
   let shown = save.mon;
   function showHero() { drop(hero); hero = myRacer(shown); world.place(hero, HS, 0); hero.userData.hop = clock; track.items.forEach((it, i) => { world.views[i].visible = Math.abs(track.delta(it.s, HS + 6)) > 16; }); }
@@ -48,8 +50,8 @@
     const lean = T.MathUtils.clamp(k.lean || 0, -16, 16); u.yaw = (u.yaw || 0) + (-lean * .021 - (u.yaw || 0)) * Math.min(1, dt * 10);
     o.rotation.set(-Math.atan(p.slope), Math.atan2(p.tx, p.tz) + u.yaw + (k.spin > 0 ? k.spin / .8 * 6.283 : 0), 0, 'YXZ');
     const g = 1 + Math.min(1, k.giant * 2) * .75; u.g = (u.g || 1) + (g - (u.g || 1)) * Math.min(1, dt * 9); o.scale.setScalar(u.g);
-    u.roll = (u.roll || 0) + k.v * dt / .46; for (const w of u.kart.userData.wheels) { w.w.rotation.x = u.roll; if (w.front) w.piv.rotation.y = -lean * .03; }
-    const run = k.v / 33; u.kart.position.y = Math.abs(Math.sin(t * 21 + k.i)) * .04 * run; u.body.rotation.z = lean * .022; u.body.rotation.x = k.boost > 0 ? -.14 : 0; u.body.position.y = .62 + Math.sin(t * 15 + k.i) * .035;
+    u.roll = (u.roll || 0) + k.v * dt / .46; for (const w of u.kart.userData.wheels) { w.w.rotation.x = u.roll / w.size; if (w.front) w.piv.rotation.y = -lean * .03; }
+    const run = k.v / 33; u.kart.position.y = Math.abs(Math.sin(t * 21 + k.i)) * .04 * run; u.body.rotation.z = lean * .022; u.body.rotation.x = k.boost > 0 ? -.14 : 0; u.body.position.y = u.seat + Math.sin(t * 15 + k.i) * .035;
     MODELS.animate(u.body, t + k.i, Math.min(1.4, run));
     if (k.shield > 0 || k.frozen > 0) {
       if (!u.shell) { u.shell = new T.Mesh(new T.SphereGeometry(2.15, 24, 16), new T.MeshStandardMaterial({ transparent: true, opacity: .32, roughness: .05, emissive: '#1a6aa0', depthWrite: false })); u.shell.position.y = 1.2; o.add(u.shell); }
@@ -93,7 +95,8 @@
     mode = 'race'; track.items.forEach((it, i) => { world.views[i].visible = true; }); drop(hero); hero = null; clearCars(); loadWorld(save.track);
     const me = by(MONSTERS, save.mon), foes = MONSTERS.filter(m => m !== me).sort(() => Math.random() - .5).slice(0, 5), list = [me, ...foes];
     race = new RACE.Race({ track, racers: list, easy: save.easy });
-    cars = list.map((m, i) => { const o = i ? MODELS.racer(m, null, WHEELS[i % WHEELS.length], Math.min(levelOf(me.id), 1 + i % 3)) : myRacer(m.id); world.scene.add(o); return { o, k: race.karts[i], m }; });
+    const rides = RIDES.filter(x => x.id !== save.ride).sort(() => Math.random() - .5); // 對手開不同的車
+    cars = list.map((m, i) => { const o = i ? MODELS.racer(m, null, WHEELS[i % WHEELS.length], Math.min(levelOf(me.id), 1 + i % 3), rides[i]) : myRacer(m.id); world.scene.add(o); return { o, k: race.karts[i], m }; });
     count = 3.6; lastCount = 9; endT = 0; camK = { d: race.player.d, fov: 69, shake: 0 }; input.clear(); keys.clear();
     $('ptype').textContent = me.type; $('power').style.setProperty('--c', me.color); show('hud'); drawMapBase(); AUDIO.play(save.track); hud();
   }
@@ -115,8 +118,8 @@
       const me = e.k && e.k.player, p = e.k && track.pos(e.k.prog, e.k.d); if (p) p.y += e.k.y;
       if (e.t === 'star') { AUDIO.fx('star'); burst(p, 8, ['#ffe45c', '#ffffff'], 7, .4); }
       else if (e.t === 'pad' && me) { AUDIO.fx('pad'); camK.shake = .5; }
-      else if (e.t === 'special') { const m = cars[e.k.i].m; burst(p, 26, [m.color, '#ffffff', '#ffe45c'], 10, .7, 8); if (me) { AUDIO.fx('special'); big(m.move, true); AUDIO.say(m.move); camK.shake = .8; } }
-      else if (e.t === 'hit') { burst(p, 14, ['#ffffff', '#ffd23f', '#ff7a4f'], 8, .55); if (me) { AUDIO.fx('hit'); camK.shake = 1; } }
+      else if (e.t === 'special') { const m = cars[e.k.i].m; if (m.special === 'stomp') { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; puff(p.x, p.y + .4, p.z, Math.cos(a) * 24, 1.5, Math.sin(a) * 24, 1.1, .6, i % 2 ? '#ffcf7a' : '#fff3dc', 0, 2); } if (me) AUDIO.fx('stomp'); } burst(p, 26, [m.color, '#ffffff', '#ffe45c'], 10, .7, 8); if (me) { AUDIO.fx('special'); big(m.move, true); AUDIO.say(m.move); camK.shake = .8; } }
+      else if (e.t === 'hit') { if (e.kind === 'stomp') burst(p, 10, ['#e8c98e', '#ffffff'], 6, .8, 6); burst(p, 14, ['#ffffff', '#ffd23f', '#ff7a4f'], 8, .55); if (me) { AUDIO.fx('hit'); camK.shake = 1; } }
       else if (e.t === 'zapped' || e.t === 'frozen') { if (e.t === 'zapped') for (let i = 0; i < 16; i++) puff(p.x + (Math.random() - .5) * .9, p.y + 2 + i * .8, p.z + (Math.random() - .5) * .9, 0, 0, 0, 1.1, .35, i % 2 ? '#fff06a' : '#ffffff'); else burst(p, 14, ['#c9f3ff', '#ffffff'], 6, .6); if (me || race.player.special === 'zap') AUDIO.fx('zap'); }
       else if (e.t === 'bump') { AUDIO.fx('bump'); camK.shake = Math.max(camK.shake, .35); }
       else if (e.t === 'lap' && me) { AUDIO.fx('lap'); const last = e.lap === race.laps - 1, s = last ? '最後一圈' : `第 ${e.lap + 1} 圈`; big(s, true); AUDIO.say(s); }
@@ -140,10 +143,10 @@
   function shape(def) { const t = TRACK.build(def), m = Math.max(...t.S.map(p => Math.max(Math.abs(p.x), Math.abs(p.z)))) + 14, d = 'M' + t.S.filter((_, i) => i % 4 === 0).map(p => `${p.x.toFixed(0)} ${p.z.toFixed(0)}`).join('L') + 'Z'; return `<svg class="shape" viewBox="${-m} ${-m} ${m * 2} ${m * 2}"><path d="${d}" fill="none" stroke="#2a2140" stroke-width="34" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="18" stroke-linejoin="round"/></svg>`; }
   // 選手大頭照：用同一套模型即時拍照，等級改變時重拍
   const photos = {};
-  function photo(m) {
-    const lv = levelOf(m.id), key = m.id + lv; if (photos[key]) return photos[key];
-    const N = 224, sc = new T.Scene(), c = new T.PerspectiveCamera(22, 1, .1, 50), o = MODELS.racer(m, null, null, lv), l = new T.DirectionalLight('#fff1cf', 2.1), rt = new T.WebGLRenderTarget(N, N, { samples: 4 });
-    o.rotation.y = -.32; MODELS.animate(o.userData.body, .4, .2); l.position.set(3, 6, 6); sc.add(o, l, new T.HemisphereLight('#d8efff', '#b48a70', 1.7)); c.position.set(0, 2.7, 9.6); c.lookAt(0, 1.5, 0);
+  function photo(m, ride) { // ride：車庫用，拍目前的顏色和輪胎
+    const lv = levelOf(m.id), key = [m.id, lv, ride ? ride.id + save.paint + save.wheel : ''].join(); if (photos[key]) return photos[key];
+    const N = 224, sc = new T.Scene(), c = new T.PerspectiveCamera(ride ? 26 : 22, 1, .1, 50), o = ride ? MODELS.racer(m, by(PAINTS, save.paint), by(WHEELS, save.wheel), 1, ride) : MODELS.racer(m, null, null, lv), l = new T.DirectionalLight('#fff1cf', 2.1), rt = new T.WebGLRenderTarget(N, N, { samples: 4 });
+    if (ride) o.userData.body.visible = false; o.rotation.y = ride ? -.75 : -.32; MODELS.animate(o.userData.body, .4, .2); l.position.set(3, 6, 6); sc.add(o, l, new T.HemisphereLight('#d8efff', '#b48a70', 1.7)); c.position.set(0, ride ? 4.2 : 2.7, 9.6); c.lookAt(0, ride ? .95 : 1.55, 0);
     renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(sc, c); const px = new Uint8Array(N * N * 4); renderer.readRenderTargetPixels(rt, 0, 0, N, N, px); renderer.setRenderTarget(null); renderer.setClearColor(0, 1); rt.dispose(); dispose(o);
     const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), im = g.createImageData(N, N);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = ((N - 1 - y) * N + x) * 4, b = (y * N + x) * 4, al = px[a + 3] / 255 || 1; for (let i = 0; i < 3; i++) im.data[b + i] = 255 * Math.pow(Math.min(1, px[a + i] / 255 / al), 1 / 2.2); im.data[b + 3] = px[a + 3]; }
@@ -156,7 +159,8 @@
       document.querySelectorAll('.team .pic').forEach((e, i) => e.replaceWith(photo(MONSTERS[i])));
     } else if (kind === 'tracks') $('sheetBody').innerHTML = '<div class="tracks">' + TRACKS.map(t => { const ok = save.tracks.includes(t.id); return `<button class="tcard ${ok ? '' : 'locked'} ${save.track === t.id ? 'on' : ''}" data-track="${t.id}" style="background:linear-gradient(${t.pal.skyTop},${t.pal.skyLow} 48%,${t.pal.ground} 49%,${t.pal.ground2})">${shape(t)}${ok ? '' : '<span class="lk"><svg><use href="#i-lock"/></svg></span>'}${save.best[t.id] ? `<span class="best">最佳第 ${save.best[t.id]} 名</span>` : ''}${t.name}</button>`; }).join('') + '</div>';
     else { const m = by(MONSTERS, save.mon), row = (list, key, own, style) => '<div class="sw">' + list.map(x => `<button data-kind="${key}" data-id="${x.id}" class="${save[key] === x.id ? 'on' : ''}"><i style="background:${style(x)}"></i>${x.name}${save[own].includes(x.id) ? '' : cost(x.price)}</button>`).join('') + '</div>';
-      $('sheetBody').innerHTML = '<h3>車色</h3>' + row(PAINTS, 'paint', 'paints', x => x.color || m.kart) + '<h3>輪胎</h3>' + row(WHEELS, 'wheel', 'wheels', x => `radial-gradient(${x.hub} 38%,${x.tire} 40%)`); }
+      $('sheetBody').innerHTML = '<h3>車子</h3><div class="team">' + RIDES.map(x => `<button data-kind="ride" data-id="${x.id}" class="${save.ride === x.id ? 'on' : ''} ${save.rides.includes(x.id) ? '' : 'locked'}"><span class="pic"></span>${save.rides.includes(x.id) ? '' : cost(x.price)}${x.name}</button>`).join('') + '</div><h3>車色</h3>' + row(PAINTS, 'paint', 'paints', x => x.color || by(RIDES, save.ride).color || m.kart) + '<h3>輪胎</h3>' + row(WHEELS, 'wheel', 'wheels', x => `radial-gradient(${x.hub} 38%,${x.tire} 40%,${x.tire} 58%,${x.tread || x.tire} 60%)`);
+      document.querySelectorAll('.team .pic').forEach((e, i) => e.replaceWith(photo(m, RIDES[i]))); }
     show('home', 'sheet');
   }
   $('sheetBody').onclick = e => {
@@ -165,7 +169,7 @@
       const m = by(MONSTERS, b.dataset.mon), own = save.mons.includes(m.id); shown = m.id; if (own) { save.mon = m.id; store(); } AUDIO.fx('tap'); AUDIO.say(own ? `${m.name}，出發吧` : `${m.name}，需要${m.price}顆星星`); showHero(); show('home'); paint(); return;
     }
     if (b.dataset.track) { const t = by(TRACKS, b.dataset.track); if (!save.tracks.includes(t.id)) { AUDIO.fx('no'); AUDIO.say('先跑完前一條賽道喔'); return; } AUDIO.fx('tap'); AUDIO.say(t.name); if (t.id === save.track) return; save.track = t.id; store(); wipe(() => { loadWorld(t.id); showHero(); show('home'); }); return; }
-    const list = b.dataset.kind === 'paint' ? PAINTS : WHEELS, own = b.dataset.kind + 's', x = by(list, b.dataset.id); if (!save[own].includes(x.id)) { if (!spend(x.price)) return; save[own].push(x.id); } else AUDIO.fx('tap');
+    const list = { paint: PAINTS, wheel: WHEELS, ride: RIDES }[b.dataset.kind], own = b.dataset.kind + 's', x = by(list, b.dataset.id); if (!save[own].includes(x.id)) { if (!spend(x.price)) return; save[own].push(x.id); } else AUDIO.fx('tap');
     save[b.dataset.kind] = x.id; store(); AUDIO.say(x.name); const top = document.querySelector('#sheet .panel').scrollTop; showHero(); sheet('garage'); document.querySelector('#sheet .panel').scrollTop = top;
   };
 
@@ -205,7 +209,7 @@
       AUDIO.engine(true, race.player.v, race.player.boost > 0); if ((hudT -= dt) < 0) { hudT = .1; hud(); }
       if (endT > 0 && (endT -= dt) <= 0) finish();
     } else if (mode === 'result') { race.step(Math.min(dt, .03)); race.events.length = 0; }
-    if (race) for (const c of cars) { put(c.o, c.k, clock, dt); c.o.visible = mode !== 'race' || c.k.player || track.delta(c.k.prog, race.player.prog) > -3.4; } // 後方的車不擋鏡頭
+    if (race) for (const c of cars) { put(c.o, c.k, clock, dt); const gap = track.delta(c.k.prog, race.player.prog); c.o.visible = c.k.player || (mode === 'result' ? gap < -5 || gap > 18 : gap > -3.4); } // 靠近鏡頭的車不顯示，避免擋住主角
     if (mode === 'home' && hero) {
       const u = hero.userData, h = Math.max(0, 1 - (clock - u.hop) * 2.2); hero.position.y = track.pos(HS, 0).y + Math.abs(Math.sin(h * 6.28)) * h * 2; hero.rotation.y = Math.atan2(track.at(HS).tx, track.at(HS).tz) + Math.sin(clock * .55) * .55 - .45; MODELS.animate(u.body, clock, .3); u.body.scale.set(1.08, 1.08 + Math.sin(clock * 3) * .025, 1.08);
       const c = track.pos(HS + 11.5, .5), m = track.pos(HS, 0), wide = Math.max(0, cam.aspect - .62) * 1.2; cam.position.set(c.x, m.y + 3.2, c.z); cam.fov = 47 - wide * 4; cam.updateProjectionMatrix(); cam.lookAt(m.x, m.y + 1.25, m.z); focus.copy(hero.position);

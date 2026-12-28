@@ -42,7 +42,7 @@ test('完全不碰螢幕也能跑完', () => {
 test('每隻怪獸認真玩，兩種難度都有機會贏', () => {
   for (const easy of [true, false]) {
     let win = 0, sum = 0, n = 0, time = 0;
-    for (const def of D.TRACKS) for (let m = 0; m < 8; m++) { const r = run(def, easy, 10 + m, good, m); assert.ok(r.done); win += r.player.place === 1; sum += r.player.place; time += r.time; n++; }
+    for (const def of D.TRACKS) for (let m = 0; m < D.MONSTERS.length; m++) { const r = run(def, easy, 10 + m, good, m); assert.ok(r.done); win += r.player.place === 1; sum += r.player.place; time += r.time; n++; }
     console.log(easy ? '輕鬆' : '普通', '勝率', win / n, '平均名次', sum / n, '平均秒數', time / n);
     assert.ok(win / n > (easy ? .6 : .3)); assert.ok(time / n > 65 && time / n < 110);
   }

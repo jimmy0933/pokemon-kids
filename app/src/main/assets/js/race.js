@@ -48,6 +48,9 @@
           this.boost(k, 1.8, 1.42); break;
         case 'giant': k.giant = 4.5; this.boost(k, 2.2, 1.36); break;
         case 'fly': k.fly = 3; this.boost(k, 3, 1.42); break;
+        case 'stomp': // 跳起來用力踩，附近的車會被震到
+          k.vy = 9; k.y = .01; foes.filter(o => Math.abs(o.prog - k.prog) < 20).forEach(o => this.hit(o, 'stomp'));
+          this.boost(k, 2, 1.5); break;
         case 'magnet': k.magnet = 6; this.boost(k, 1.8, 1.42); break;
       }
       this.emit('special', k); return true;
