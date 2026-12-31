@@ -1,7 +1,0 @@
-<resources>
-    <color name="sky">#8FD0F5</color>
-    <style name="Game" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/sky</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-    </style>
-</resources>

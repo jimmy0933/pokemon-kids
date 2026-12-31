@@ -28,27 +28,29 @@
 
 ## 安裝
 
-到 [Releases](../../releases/latest) 下載 APK。需要 Android 11 以上。語音使用手機內建的中文語音引擎，沒有時會保持安靜。
+到 [Releases](../../releases/latest) 下載 APK。需要 Android 7 以上。語音使用手機內建的中文語音引擎，沒有時會保持安靜。
 
 ## 程式
 
-用瀏覽器開 `app/src/main/assets/index.html` 就能玩（方向鍵轉彎、空白鍵放絕招）。`app/src/main/assets/js/`：
+用 [Godot 4.6.3](https://godotengine.org) 開 `game/` 就能玩（方向鍵轉彎、空白鍵放絕招）。
 
-| 檔案 | 內容 |
+| 位置 | 內容 |
 |---|---|
-| `data.js` | 怪獸、賽道、價格 |
-| `track.js` | 賽道幾何、岔路與道具位置 |
-| `race.js` | 比賽規則與電腦對手（不依賴畫面） |
-| `models.js` | 怪獸造型與組裝 |
-| `cars.js` | 9 款車型與車輪 |
-| `themes.js` | 各賽道的裝飾、地形、天氣與小動物 |
-| `world.js` | 天空、地形、道路、裝飾、天氣 |
-| `post.js` | 光暈、調色、速度線 |
-| `audio.js` | 配樂、音效、語音 |
-| `main.js` | 操作、鏡頭、介面、存檔 |
-| `three.min.js` | [Three.js](https://threejs.org) r160（MIT） |
+| `game/scripts/race.gd`、`track.gd` | 比賽規則、電腦對手與賽道幾何（不依賴畫面） |
+| `game/scripts/main.gd`、`ui.gd` | 流程、鏡頭、操作與介面 |
+| `game/scripts/world.gd`、`racer.gd`、`fx.gd` | 場景、怪獸與車子、特效 |
+| `game/scripts/game.gd`、`old_save.gd` | 存檔，以及從 v3 搬移進度 |
+| `game/shaders/` | 著色器 |
+| `game/assets/` | 由 `tools/bake/` 產生的模型、貼圖、聲音與資料，不要手動修改 |
+| `tools/bake/` | 用程式產生素材：`data.js` 怪獸與價格、`models.js` 怪獸、`cars.js` 車子、`themes.js` 賽道裝飾、`audio.js` 音樂 |
+
+重新產生素材（需要 Playwright）：先 `node tools/bake/bake.js`，再 `godot --headless --path game -s ../tools/bake/mesh.gd -- 0 1`。
+
+字型：[Chiron GoRound TC](https://github.com/chiron-fonts/chiron-go-round-tc)（SIL OFL，只保留用到的字；新增文字後要重跑 `tools/bake/font.sh`）。產生素材時使用 [Three.js](https://threejs.org) r160（MIT）。
 
 ## 測試與發佈
 
-- 測試：`node --test tests/*.test.js`
-- 發新版：更新 `app/build.gradle.kts` 的 `versionCode`／`versionName` 和 `CHANGELOG.md`，推到 `main` 後會自動測試、簽名並發佈 Release
+- 規則：`godot --headless --path game -s tests/test.gd -- 0 1`
+- 操作流程：`godot --fixed-fps 60 --path game -s tests/flow.gd`
+- 截圖：`godot --path game -s tests/shot.gd -- 輸出資料夾 home:meadow race:reef:14`
+- 發新版：更新 `game/export_presets.cfg` 的 `version/code`、`version/name` 和 `CHANGELOG.md`，推到 `main` 後會自動測試、簽名並發佈 Release

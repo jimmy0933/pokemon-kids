@@ -20,21 +20,41 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Run game tests
-        run: node --test tests/*.test.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install Android SDK 36
-        run: |
-          SDK_MANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
-          "$SDK_MANAGER" --install "platforms;android-36" "build-tools;36.0.0"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
         with:
-          gradle-version: '8.13'
+          path: ~/godot-dl
+          key: godot-4.6.3-stable
+      - name: Install Godot and Android SDK 36
+        run: |
+          V=4.6.3-stable; U="https://github.com/godotengine/godot/releases/download/$V"; D="$HOME/godot-dl"
+          mkdir -p "$D"; cd "$D"
+          for f in "Godot_v${V}_linux.x86_64.zip" "Godot_v${V}_export_templates.tpz"; do
+            [ -f "$f" ] || curl -fsSL --retry 3 -o "$f" "$U/$f"
+          done
+          curl -fsSL --retry 3 "$U/SHA512-SUMS.txt" | grep -E "Godot_v${V}_(linux.x86_64.zip|export_templates.tpz)$" | sha512sum -c -
+          T="$HOME/.local/share/godot/export_templates/4.6.3.stable"; mkdir -p "$T"
+          unzip -qo "Godot_v${V}_linux.x86_64.zip" -d "$RUNNER_TEMP"
+          sudo install "$RUNNER_TEMP/Godot_v${V}_linux.x86_64" /usr/local/bin/godot
+          unzip -qoj "Godot_v${V}_export_templates.tpz" 'templates/android*' templates/version.txt -d "$T"
+          SDK_MANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          "$SDK_MANAGER" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          mkdir -p "$HOME/.config/godot"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.config/godot/editor_settings-4.6.tres"
+      - name: Import assets
+        run: godot --headless --path game --import
+      - name: Run game tests
+        run: |
+          pids=()
+          for i in 0 1 2 3; do godot --headless --path game -s tests/test.gd -- $i 4 & pids+=($!); done
+          for p in "${pids[@]}"; do wait "$p"; done
+          sudo apt-get install -y -q xvfb > /dev/null
+          xvfb-run -a -s "-screen 0 900x1000x24" godot --audio-driver Dummy --rendering-method gl_compatibility --fixed-fps 60 --path game --resolution 412x780 -s tests/flow.gd
       - name: Build unsigned release APK
-        run: gradle --no-daemon --stacktrace :app:assembleRelease
+        run: tools/android.sh build/unsigned.apk
       - name: Sign APK
         if: github.event_name != 'pull_request'
         env:
@@ -44,12 +64,12 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keystore.jks"
-          VERSION="$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)"
+          VERSION="$(sed -n 's|^version/name="\(.*\)"|\1|p' game/export_presets.cfg)"
           APK="monster-racer-v$VERSION.apk"
           APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           "$APKSIGNER" sign --ks "$RUNNER_TEMP/keystore.jks" --ks-pass env:KEYSTORE_PASSWORD \
             --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
-            --out "$APK" app/build/outputs/apk/release/app-release-unsigned.apk
+            --out "$APK" build/unsigned.apk
           "$APKSIGNER" verify --verbose "$APK"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "APK=$APK" >> "$GITHUB_ENV"

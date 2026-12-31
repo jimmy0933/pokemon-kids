@@ -8,8 +8,8 @@
 .externalNativeBuild
 .cxx
 local.properties
-app/build
-app/release
+game/.godot
+game/android
 *.keystore
 *.jks
 

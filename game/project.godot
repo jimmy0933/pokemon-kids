@@ -1,0 +1,53 @@
+config_version=5
+
+[application]
+config/name="怪獸衝衝賽車"
+config/version="4.0"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.6", "Mobile")
+config/icon="res://assets/ui/icon.png"
+config/quit_on_go_back=false
+boot_splash/bg_color=Color(0.36, 0.72, 0.95, 1)
+boot_splash/show_image=false
+run/max_fps=60
+
+[autoload]
+Game="*res://scripts/game.gd"
+
+[audio]
+general/text_to_speech=true
+
+[display]
+window/size/viewport_width=412
+window/size/viewport_height=780
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[importer_defaults]
+texture={"compress/mode": 0, "mipmaps/generate": true, "detect_3d/compress_to": 0, "process/fix_alpha_border": false}
+wav={"compress/mode": 0, "force/mono": false}
+
+[input_devices]
+pointing/emulate_touch_from_mouse=true
+pointing/android/enable_long_press_as_right_click=false
+
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+textures/default_filters/anisotropic_filtering_level=3
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/size.mobile=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=2
+anti_aliasing/quality/msaa_3d=2
+reflections/sky_reflections/roughness_layers=6
+environment/defaults/default_clear_color=Color(0.36, 0.72, 0.95, 1)
+mesh_lod/lod_change/threshold_pixels=1.5
+
+[shader_globals]
+hemi_sky={"type": "color", "value": Color(1, 1, 1, 1)}
+hemi_ground={"type": "color", "value": Color(0.5, 0.5, 0.5, 1)}
+hemi_power={"type": "float", "value": 0.5}
+cloud_shade={"type": "float", "value": 0.2}
