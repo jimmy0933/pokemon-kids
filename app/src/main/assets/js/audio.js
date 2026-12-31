@@ -23,13 +23,14 @@
     pad: t => { hiss(t, .5, 500, .35, null, 2600); tone(260, t, .4, { to: 900, type: 'sawtooth', vol: .07 }); }, special: t => { [440, 660, 880, 1320].forEach((f, i) => tone(f, t + i * .05, .22, { type: 'square', vol: .06 })); hiss(t, .7, 400, .35, null, 3200); },
     hit: t => { tone(320, t, .4, { to: 90, type: 'square', vol: .1 }); hiss(t, .2, 700, .3); }, bump: t => tone(170, t, .12, { to: 90, vol: .25 }), zap: t => { hiss(t, .4, 3000, .4, null, 500); tone(1200, t, .3, { to: 120, type: 'sawtooth', vol: .08 }); },
     stomp: t => { tone(120, t, .5, { to: 32, type: 'sine', vol: .6 }); hiss(t, .45, 220, .5); tone(180, t + .05, .6, { to: 95, type: 'sawtooth', vol: .12 }); },
+    bang: t => { tone(700, t, .25, { to: 1500, type: 'sine', vol: .03 }); hiss(t + .2, .5, 900, .12, null, 200); },
     count: t => tone(440, t, .25, { type: 'square', vol: .1 }), go: t => tone(880, t, .6, { type: 'square', vol: .12 }), lap: t => [660, 880, 1100].forEach((f, i) => tone(f, t + i * .09, .2, { vol: .18 })),
     win: t => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, t + i * .13, .34, { type: 'square', vol: .09 })), buy: t => [784, 988, 1175, 1568].forEach((f, i) => tone(f, t + i * .07, .25, { vol: .17 })), no: t => tone(220, t, .2, { to: 160, type: 'square', vol: .08 })
   };
-  const SONG = { home: [104, 60, 3], meadow: [138, 60, 7], beach: [126, 65, 15], volcano: [150, 57, 23], snow: [132, 62, 41] };
+  const SONG = { home: [104, 60, 3], meadow: [138, 60, 7], beach: [126, 65, 15], volcano: [150, 57, 23], snow: [132, 62, 41], jungle: [134, 58, 52], candy: [144, 64, 66], desert: [128, 57, 71], reef: [116, 63, 82], night: [130, 60, 97], space: [140, 59, 110] };
   function play(name) {
     song = name; clearInterval(timer); if (!ac || !name) return;
-    const [bpm, base, seed] = SONG[name], R = TRACK.rng(seed), minor = name === 'volcano', scale = minor ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9], prog = minor ? [0, 8, 3, 10] : [[0, 9, 5, 7], [0, 5, 9, 7], [0, 7, 9, 5]][seed % 3];
+    const [bpm, base, seed] = SONG[name], R = TRACK.rng(seed), minor = ['volcano', 'desert', 'space'].includes(name), scale = minor ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9], prog = minor ? [0, 8, 3, 10] : [[0, 9, 5, 7], [0, 5, 9, 7], [0, 7, 9, 5]][seed % 3];
     const motif = () => [...Array(16)].map((_, i) => i % 4 === 0 || R() < .42 ? Math.floor(R() * 8) : null), A = motif(), B = motif(), lead = [A, A.map(n => n === null ? n : n + (R() < .3 ? 1 : 0)), B, A], f = m => 440 * 2 ** ((m - 69) / 12), len = 60 / bpm / 4;
     step = 0; next = ac.currentTime + .1;
     timer = setInterval(() => {

@@ -5,6 +5,8 @@
   const save = Object.assign({ stars: 0, mons: ['dino', 'ember', 'bubble'], mon: 'dino', rides: ['classic', 'egg'], ride: 'egg', tracks: ['meadow'], track: 'meadow', paints: ['own'], paint: 'own', wheels: ['plain', 'dino'], wheel: 'dino', easy: true, mute: false, best: {}, runs: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
   // 舊存檔補上新的免費項目
   for (const [key, list] of [['mons', MONSTERS], ['rides', RIDES], ['wheels', WHEELS]]) for (const x of list) if (!x.price && !save[key].includes(x.id)) save[key].push(x.id);
+  // 新賽道插在中間：已開放的賽道之前全部開放；跑完過的下一條也開放
+  { const top = Math.max(...save.tracks.map(id => TRACKS.findIndex(t => t.id === id)), ...Object.keys(save.best).map(id => TRACKS.findIndex(t => t.id === id) + 1)); save.tracks = TRACKS.slice(0, Math.min(TRACKS.length, top + 1)).map(t => t.id); }
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* 無法存檔時仍可玩 */ } };
   const by = (a, id) => a.find(x => x.id === id) || a[0];
 
@@ -118,7 +120,7 @@
       const me = e.k && e.k.player, p = e.k && track.pos(e.k.prog, e.k.d); if (p) p.y += e.k.y;
       if (e.t === 'star') { AUDIO.fx('star'); burst(p, 8, ['#ffe45c', '#ffffff'], 7, .4); }
       else if (e.t === 'pad' && me) { AUDIO.fx('pad'); camK.shake = .5; }
-      else if (e.t === 'special') { const m = cars[e.k.i].m; if (m.special === 'stomp') { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; puff(p.x, p.y + .4, p.z, Math.cos(a) * 24, 1.5, Math.sin(a) * 24, 1.1, .6, i % 2 ? '#ffcf7a' : '#fff3dc', 0, 2); } if (me) AUDIO.fx('stomp'); } burst(p, 26, [m.color, '#ffffff', '#ffe45c'], 10, .7, 8); if (me) { AUDIO.fx('special'); big(m.move, true); AUDIO.say(m.move); camK.shake = .8; } }
+      else if (e.t === 'special') { const m = cars[e.k.i].m; if (m.special === 'stomp') { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, c = Math.cos(a), z = Math.sin(a); if (c * p.tx + z * p.tz < .05) continue; puff(p.x, p.y + .4, p.z, c * 20 + p.tx * 26, 1.2, z * 20 + p.tz * 26, .8, .45, i % 2 ? '#ffcf7a' : '#fff3dc', 0, 1); } if (me) AUDIO.fx('stomp'); } burst(p, 26, [m.color, '#ffffff', '#ffe45c'], 10, .7, 8); if (me) { AUDIO.fx('special'); big(m.move, true); AUDIO.say(m.move); camK.shake = .8; } }
       else if (e.t === 'hit') { if (e.kind === 'stomp') burst(p, 10, ['#e8c98e', '#ffffff'], 6, .8, 6); burst(p, 14, ['#ffffff', '#ffd23f', '#ff7a4f'], 8, .55); if (me) { AUDIO.fx('hit'); camK.shake = 1; } }
       else if (e.t === 'zapped' || e.t === 'frozen') { if (e.t === 'zapped') for (let i = 0; i < 16; i++) puff(p.x + (Math.random() - .5) * .9, p.y + 2 + i * .8, p.z + (Math.random() - .5) * .9, 0, 0, 0, 1.1, .35, i % 2 ? '#fff06a' : '#ffffff'); else burst(p, 14, ['#c9f3ff', '#ffffff'], 6, .6); if (me || race.player.special === 'zap') AUDIO.fx('zap'); }
       else if (e.t === 'bump') { AUDIO.fx('bump'); camK.shake = Math.max(camK.shake, .35); }
@@ -201,14 +203,14 @@
     // 手機跑不動時自動降低解析度
     if (!window.__still && real < .5) { slowT += real; if (++frames === 60) { if (slowT / 60 > 1 / 42 && ratio > 1) { ratio = Math.max(1, ratio - .25); resize(); } else if (slowT / 60 > 1 / 36) post.on = false; slowT = frames = 0; } }
   }
-  const focus = new T.Vector3(); let rush = 0;
+  const focus = new T.Vector3(); let rush = 0, showT = 0; // showT：煙火間隔
   function frame(dt) {
     if (mode === 'race') {
       if (count > 0) { count -= dt; const n = Math.ceil(count); if (n !== lastCount && n <= 3) { lastCount = n; if (n > 0) { big(n); AUDIO.fx('count'); } else { big('衝', false); AUDIO.fx('go'); AUDIO.say('出發'); } } }
       else { acc = Math.min(acc + dt, .1); race.player.steer = steer(); while (acc >= STEP) { race.step(STEP); acc -= STEP; } events(); }
       AUDIO.engine(true, race.player.v, race.player.boost > 0); if ((hudT -= dt) < 0) { hudT = .1; hud(); }
       if (endT > 0 && (endT -= dt) <= 0) finish();
-    } else if (mode === 'result') { race.step(Math.min(dt, .03)); race.events.length = 0; }
+    } else if (mode === 'result') { if ((showT -= dt) < 0) { showT = .55; const p = track.pos(race.player.prog - 26 - Math.random() * 14, (Math.random() - .5) * 26); p.y += 9 + Math.random() * 9; const c = ['#ff5d8f', '#ffd23f', '#5fd36a', '#4fc3ff', '#b98cff', '#ff9a3c'][Math.floor(Math.random() * 6)]; for (let i = 0; i < 46; i++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, q = Math.sqrt(1 - u * u), v = 9 + Math.random() * 2; puff(p.x, p.y, p.z, Math.cos(a) * q * v, u * v, Math.sin(a) * q * v, .85, 1.1, i % 4 ? c : '#ffffff', 5, -.4); } AUDIO.fx('bang'); } race.step(Math.min(dt, .03)); race.events.length = 0; }
     if (race) for (const c of cars) { put(c.o, c.k, clock, dt); const gap = track.delta(c.k.prog, race.player.prog); c.o.visible = c.k.player || (mode === 'result' ? gap < -5 || gap > 18 : gap > -3.4); } // 靠近鏡頭的車不顯示，避免擋住主角
     if (mode === 'home' && hero) {
       const u = hero.userData, h = Math.max(0, 1 - (clock - u.hop) * 2.2); hero.position.y = track.pos(HS, 0).y + Math.abs(Math.sin(h * 6.28)) * h * 2; hero.rotation.y = Math.atan2(track.at(HS).tx, track.at(HS).tz) + Math.sin(clock * .55) * .55 - .45; MODELS.animate(u.body, clock, .3); u.body.scale.set(1.08, 1.08 + Math.sin(clock * 3) * .025, 1.08);
@@ -219,6 +221,6 @@
     }
     stepParts(dt); world.update(clock, cam, focus, race, H); rush += ((mode === 'race' && race.player.boost > 0 ? 1 : 0) - rush) * Math.min(1, dt * 6); post.render(world.scene, cam, clock, rush);
   }
-  window.GAME = { save, frame, start, home, get race() { return race; }, get mode() { return mode; }, info: () => renderer.info.render, skip() { count = 0; }, reload(id) { save.track = id; } };
+  window.GAME = { save, frame, start, home, get race() { return race; }, get mode() { return mode; }, stats() { const i = renderer.info; i.autoReset = false; i.reset(); frame(.016); const o = { calls: i.render.calls, tris: i.render.triangles }; i.autoReset = true; return o; }, skip() { count = 0; }, reload(id) { save.track = id; } };
   AUDIO.mute(save.mute); if (!save.tracks.includes(save.track)) save.track = 'meadow'; resize(); home(); requestAnimationFrame(t => { last = t; tick(t); });
 })();

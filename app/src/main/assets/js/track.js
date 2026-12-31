@@ -11,8 +11,9 @@
   const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
   function build(def) {
-    const n = def.r.length, pts = [];
+    const n = def.h.length, pts = [];
     for (let i = 0; i < n; i++) {
+      if (def.pts) { pts.push([def.pts[i][0], def.h[i], def.pts[i][1]]); continue; } // 直接給控制點
       const a = i / n * Math.PI * 2;
       pts.push([Math.sin(a) * def.r[i], def.h[i], -Math.cos(a) * def.r[i]]);
     }

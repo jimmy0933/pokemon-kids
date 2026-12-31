@@ -10,8 +10,8 @@ android {
         applicationId = "com.jimmy0933.monsterracer"
         minSdk = 30
         targetSdk = 35
-        versionCode = 32
-        versionName = "3.2"
+        versionCode = 33
+        versionName = "3.3"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
