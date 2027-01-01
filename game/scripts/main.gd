@@ -24,6 +24,9 @@ var end_t := 0.0
 var hud_t := 0.0
 var show_t := 0.0
 var rush := 0.0
+var flash := 0.0
+var combo := 0
+var combo_t := 0.0
 var touches := {}
 var c_d := 0.0; var c_s := 0.0; var c_y := 0.0; var c_fov := 70.0; var shake := 0.0
 var slow_t := 0.0
@@ -166,41 +169,58 @@ func _input(e: InputEvent) -> void:
 # ---- 比賽事件 ----
 func events() -> void:
 	for e in race.events:
-		var k: Race.Kart = e.k; var me := k.player; var p := track.pos(k.prog, k.d); var at := Vector3(p.x, p.y + k.y, p.z); var fwd := Vector3(p.tx, 0, p.tz)
+		var k: Race.Kart = e.k; var me := k.player; var p := track.pos(k.prog, k.d); var at := Vector3(p.x, p.y + k.y, p.z); var fwd := Vector3(p.tx, 0, p.tz); var run := fwd * k.v * .85
 		match e.t:
-			"star": snd.fx("star"); fx.burst(at, 8, ["#ffe45c", "#ffffff"], 7, .4)
-			"pad": if me: snd.fx("pad"); shake = .5
+			"star":
+				if me: combo = combo + 1 if clock - combo_t < 1.2 else 0; combo_t = clock; snd.fx("star", -4, [1.0, 1.125, 1.25, 1.5, 1.667, 2.0][mini(combo, 5)]) # 連續撿會越來越高音
+				fx.puff(at + fwd * 2 + Vector3.UP, run, 2.6, .28, "#fff0a0", 0, 3, Fx.STAR); fx.burst(at, 7, ["#ffe45c", "#ffffff"], 6, .5, 9, Fx.STAR, run)
+			"pad": fx.ring(at, "#ffd23f", 5, .35, run); fx.burst(at, 14, ["#ffd23f", "#ff9a3c"], 8, .6, 14, Fx.SPARK, run); if me: shake = .5; flash = 1.0
 			"special":
 				var m: Dictionary = cars[k.i].m
 				if m.special == "stomp":
-					for i in 40: var a := i / 40.0 * TAU; var v := Vector3(cos(a), 0, sin(a)); if v.dot(fwd) > .05: fx.puff(at + Vector3(0, .4, 0), v * 20 + fwd * 26 + Vector3(0, 1.2, 0), .8, .45, "#ffcf7a" if i % 2 else "#fff3dc", 0, 1)
-					if me: snd.fx("stomp")
-				fx.burst(at, 26, [m.color, "#ffffff", "#ffe45c"], 10, .7, 8); if me: snd.fx("special"); ui.pop(m.move, true); snd.say(m.move); shake = .8
-			"hit": if e.x == "stomp": fx.burst(at, 10, ["#e8c98e", "#ffffff"], 6, .8, 6)
-			"zapped": for i in 16: fx.puff(at + Vector3(randf() - .5, 2 + i * .8, randf() - .5), Vector3.ZERO, 1.1, .35, "#fff06a" if i % 2 else "#ffffff")
-			"frozen": fx.burst(at, 14, ["#c9f3ff", "#ffffff"], 6, .6)
-			"bump": snd.fx("bump"); shake = maxf(shake, .35)
+					for i in 40: var a := i / 40.0 * TAU; var v := Vector3(cos(a), 0, sin(a)); if v.dot(fwd) > .05: fx.puff(at + Vector3(0, .4, 0), v * 20 + fwd * 26 + Vector3(0, 1.2, 0), .9, .55, "#b99a74" if i % 2 else "#d8c4a4", 0, 3, Fx.SMOKE)
+					fx.ring(at, "#ffcf7a", 16, .5, run); if me: snd.fx("stomp")
+				fx.ring(at, m.color, 8, .4, run); fx.puff(at + Vector3.UP, run, 3.0, .3, m.color, 0, 8, Fx.STAR); fx.burst(at, 22, [m.color, "#ffffff", "#ffe45c"], 10, .7, 8, Fx.SPARK, run); fx.burst(at, 10, [m.color, "#ffffff"], 6, .6, 4, Fx.STAR, run)
+				if me: snd.special(m.special); ui.pop(m.move, true); snd.say(m.move); shake = .8; flash = 1.0
+			"hit": if e.x == "stomp": fx.dust(at, 8, "#cdb48c", 4, .8)
+			"zapped":
+				var q := at + Vector3(randf() - .5, 9, randf() - .5) # 一節一節的閃電
+				for i in 9: var to := at + Vector3((randf() - .5) * 1.6, 8.0 - i, (randf() - .5) * 1.6) if i < 8 else at; fx.puff((q + to) / 2, (to - q) * 20, 1.1, .22, "#a9b8ff" if i % 2 else "#fff6c0", 0, 0, Fx.SPARK); q = to
+				fx.puff(at + Vector3.UP * .6, Vector3.ZERO, 4, .25, "#c8d4ff", 0, 2, Fx.STAR); fx.burst(at, 14, ["#fff06a", "#a9b8ff"], 9, .6, 14, Fx.SPARK); fx.ring(at, "#a9b8ff", 5, .3)
+			"frozen": fx.burst(at, 14, ["#c9f3ff", "#ffffff"], 6, .7, 8, Fx.STAR); fx.dust(at, 8, "#dff4ff", 3, .9); fx.ring(at, "#9fe8ff", 4, .4)
+			"bump": snd.fx("bump"); shake = maxf(shake, .35); fx.burst(at, 12, ["#fff0c0", "#ffb04a"], 7, .5, 16, Fx.SPARK, run)
 			"lap": if me: snd.fx("lap"); var s := "最後一圈" if e.x == race.laps - 1 else "第 %d 圈" % (e.x + 1); ui.pop(s, true); snd.say(s)
 			"finish": if me:
-				snd.fx("win"); ui.pop("終點", true); end_t = 2.2
+				snd.duck = 2.0; snd.fx("win"); ui.pop("終點", true); end_t = 2.2; flash = 1.0
 				for i in 90: fx.puff(at + fwd * 14 + Vector3((randf() - .5) * 18, 6 + randf() * 7, (randf() - .5) * 18), Vector3(0, -2, 0), .55, 3, ["#ff5d6c", "#ffd23f", "#4fc18b", "#35a8f0", "#ffffff"][i % 5], 1)
-		if e.t == "hit": fx.burst(at, 14, ["#ffffff", "#ffd23f", "#ff7a4f"], 8, .55); if me: snd.fx("hit"); shake = 1.0
-		if e.t in ["zapped", "frozen"] and (me or race.player.special in ["zap", "freeze"]): snd.fx("zap")
+		if e.t == "hit":
+			fx.puff(at + Vector3.UP * .8, Vector3.ZERO, 3.2, .2, "#fff0c0", 0, 6, Fx.STAR); fx.burst(at, 18, ["#ffffff", "#ffd23f", "#ff7a4f"], 9, .6, 16, Fx.SPARK); fx.dust(at, 9, "#b8aca0", 4, .9)
+			if me: snd.fx("hit"); shake = 1.0
+		if e.t in ["zapped", "frozen"] and me: snd.fx("zap" if e.t == "zapped" else "freeze", 0, 1.0, "fx_" if e.t == "zapped" else "sp_")
 	race.events.clear()
 	while beans.size() < race.beans.size(): var b := Racer.solid("bean"); add_child(b); beans.append(b)
 	for i in beans.size(): beans[i].visible = i < race.beans.size(); if beans[i].visible: var p := track.pos(race.beans[i].s, race.beans[i].d); beans[i].position = Vector3(p.x, p.y + .75, p.z)
 
+# 每台車的尾焰、煙塵與火花
 func trail(c: Dictionary, p: Track.At, dt: float) -> void:
-	var k: Race.Kart = c.k; var o: Racer = c.o; var f := Vector3(p.tx, 0, p.tz); var side := Vector3(-p.tz, 0, p.tx); var at := Vector3(p.x, p.y, p.z); var b := at - f * 1.9 * o.size; var lean := clampf(k.lean, -16, 16)
-	if k.boost > 0: for s in [-.42, .42]: fx.puff(b + side * s + Vector3(0, k.y + .75, 0), f * k.v * .55 + Vector3.UP, 1.05, .24, "#ffe45c" if randf() < .5 else "#ff4b2b" if k.special == "dash" else "#ff8a2e", 0, -2.6)
-	elif k.v > 20 and randf() < dt * 9: fx.puff(b + Vector3(0, .4, 0), f * 12 + Vector3(0, 1.1, 0), .4, .26, "#d9d3e2", 0, .8)
-	if absf(lean) > 10 and k.y < .3 and randf() < dt * 40: fx.puff(b - side * signf(lean) * .9 + Vector3(0, .25, 0), f * 8 + Vector3(0, 2, 0), .5, .4, "#f5efe4", 0, 1.6)
-	if k.fly > 0: fx.puff(at + Vector3((randf() - .5) * 2.6, k.y, (randf() - .5) * 2.6), Vector3(0, -4, 0), .4, .4, "#c9fff4")
-	if k.magnet > 0 and randf() < .5: var a := clock * 9; fx.puff(at + Vector3(cos(a) * 2.6, 1.2, sin(a) * 2.6), f * k.v * .8, .42, .35, "#ffe45c")
+	var k: Race.Kart = c.k; var o: Racer = c.o; var z := o.size * Racer.SIZE; var f := Vector3(p.tx, 0, p.tz); var side := Vector3(-p.tz, 0, p.tx); var at := Vector3(p.x, p.y + k.y, p.z); var b := at - f * 1.9 * z; var lean := clampf(k.lean, -16, 16); var ground := k.y < .3
+	if k.boost > 0:
+		if not c.get("fast", false): fx.ring(at, "#ffb04a", 5, .35, f * k.v * .7); fx.dust(b, 9, "#c9beb0", 3, .9, f * k.v * .2) # 起步爆發
+		for s in [-.42, .42]:
+			if randf() < dt * 45: fx.puff(b + side * s * z + Vector3(0, .6 * z, 0), f * k.v * .6 + Vector3(0, .6, 0), .9 * z, .22, "#ff5a2b" if k.special == "dash" else "#ff8a2e", 0, 1.2, Fx.FIRE)
+		if randf() < dt * 40: fx.puff(b + side * (randf() - .5) + Vector3(0, .3, 0), f * k.v * .35 + side * (randf() - .5) * 7 + Vector3(0, 2 + randf() * 3, 0), .5, .35, "#ffb04a", 14, 0, Fx.SPARK)
+		if ground and randf() < dt * 22: fx.puff(b + side * (randf() - .5) * 1.4 * z + Vector3(0, .15, 0), f * k.v * .15 + Vector3(0, .8, 0), .6, .6, "#b8ada2", 0, 2.6, Fx.SMOKE, .7)
+	elif k.v > 20 and ground and randf() < dt * 10: fx.puff(b + Vector3(0, .15, 0), f * 9 + Vector3(0, .8, 0), .35, .45, "#b8ada2", 0, 1.5, Fx.SMOKE, .5)
+	c.fast = k.boost > 0
+	if absf(lean) > 10 and ground and k.v > 12: # 甩尾：輪胎冒煙加火花
+		if randf() < dt * 34: fx.puff(b - side * signf(lean) * .9 * z + Vector3(0, .15, 0), f * 7 + Vector3(0, 1.2, 0), .5, .6, "#d5cec6", 0, 2.4, Fx.SMOKE, .8)
+		if randf() < dt * 20: fx.puff(b - side * signf(lean) * .9 * z + Vector3(0, .1, 0), f * k.v * .5 - side * signf(lean) * 4 + Vector3(0, 3, 0), .4, .3, "#ffd27a", 14, 0, Fx.SPARK)
+	if k.fly > 0 and randf() < dt * 50: var a := clock * 12 + randf(); fx.puff(at + Vector3(cos(a) * 1.5, -.1, sin(a) * 1.5), f * k.v * .7 + Vector3(0, -3, 0), .5, .4, "#c9fff4", 0, 1, Fx.SMOKE, .6)
+	if k.magnet > 0 and randf() < dt * 30: var a := clock * 9; fx.puff(at + Vector3(cos(a) * 1.9, .9, sin(a) * 1.9), f * k.v * .85, .6, .35, "#ffe45c", 0, 0, Fx.STAR)
 
 func chase(k: Race.Kart, dt: float, snap := false) -> void:
 	c_d += (k.d * .8 - c_d) * (1.0 if snap else minf(1, dt * 6)); c_s = k.prog if snap else c_s + (k.prog - c_s) * minf(1, dt * 14)
-	c_fov += ((82.0 if k.boost > 0 else 69.0) - c_fov) * minf(1, dt * 4); shake = maxf(0, shake - dt * 2)
+	c_fov += ((85.0 if k.boost > 0 else 69.0) - c_fov) * minf(1, dt * 4); shake = maxf(0, shake - dt * 2)
 	var a := track.pos(c_s - 9.2, c_d); var me := track.pos(k.prog, c_d); var b := track.pos(k.prog + 13, c_d * .75); var y := me.y + 6.1 + k.y * .5 + (1.3 if k.giant > 0 else 0.0); c_y = y if snap else c_y + (y - c_y) * minf(1, dt * 7)
 	var to := (Vector2(me.x - a.x, me.z - a.z).normalized() * .5 + Vector2(b.x - a.x, b.z - a.z).normalized() * .5).normalized() # 看向主角與前方之間，彎道也不會把主角擠到邊邊
 	var sh := shake * .3; cam.fov = c_fov; cam.look_at_from_position(Vector3(a.x + (randf() - .5) * sh, maxf(c_y, a.y + 3) + (randf() - .5) * sh, a.z), Vector3(a.x + to.x * 22, b.y + .6, a.z + to.y * 22))
@@ -217,7 +237,7 @@ func _process(dt: float) -> void:
 			acc = minf(acc + dt, .1); race.player.steer = ui.steer
 			while acc >= STEP: race.step(STEP); acc -= STEP
 			events()
-		snd.engine(true, race.player.v, race.player.boost > 0); hud_t -= dt
+		snd.engine(true, race.player.v, race.player.boost > 0, clampf((absf(race.player.lean) - 8) / 8, 0, 1) if race.player.y < .3 and race.player.v > 12 else 0.0, dt, count > 0); hud_t -= dt
 		if hud_t < 0: hud_t = .05; ui.hud(race, cars)
 		ui.n.power.scale = Vector2.ONE * (1.06 + sin(clock * 9) * .05 if ui.charge >= 1 else 1.0)
 		if end_t > 0: end_t -= dt; if end_t <= 0: finish()
@@ -230,12 +250,12 @@ func _process(dt: float) -> void:
 		for c in cars:
 			var p: Track.At = c.o.drive(c.k, track, clock, dt); var gap := track.delta(c.k.prog, race.player.prog); var on: bool = c.k.player or ((gap < -5 or gap > 18) if mode == "result" else gap > -2.2) # 靠近鏡頭的車不顯示，避免擋住主角
 			c.o.visible = on; if on and mode == "race" and gap < 90: trail(c, p, dt)
-		if mode == "result": var k := race.player; var t := track.at(k.prog); var p: Vector3 = cars[0].o.position; var a := clock * .35; cam.fov = 62; cam.look_at_from_position(p + Vector3(t.tx * 9 + sin(a) * 2, 3.2, t.tz * 9 + cos(a) * 2), p - Vector3(0, .6, 0))
+		if mode == "result": var k := race.player; var t := track.at(k.prog); var p: Vector3 = cars[0].o.position; var a := clock * .35; cam.fov = 62; cam.look_at_from_position(p + Vector3(t.tx * 8.2 + sin(a) * 2, 3, t.tz * 8.2 + cos(a) * 2), p - Vector3(0, .6, 0))
 		else: chase(race.player, dt)
 	elif hero:
 		var p := track.pos(HOME_S, 0); var h := maxf(0, 1 - (clock - hero.hop) * 2.2); hero.position.y = p.y + absf(sin(h * TAU)) * h * 2; hero.rotation.y = p.yaw() + sin(clock * .55) * .55 - .45; hero.animate(clock, .3); hero.body.scale = Vector3(1.08, 1.08 + sin(clock * 3) * .025, 1.08)
-		var c := track.pos(HOME_S + 15.5, .5); var v := get_viewport().get_visible_rect().size; cam.fov = 47 - maxf(0, v.x / v.y - .62) * 4.8; cam.look_at_from_position(Vector3(c.x, p.y + 3.9, c.z), Vector3(p.x, p.y + 1.35, p.z))
-	fx.step(dt); world.update(clock, cam, race); rush += ((1.0 if mode == "race" and race.player.boost > 0 else 0.0) - rush) * minf(1, dt * 6); ui.lines.material.set_shader_parameter("rush", rush)
+		var c := track.pos(HOME_S + 18.5, .5); var v := get_viewport().get_visible_rect().size; cam.fov = 47 - maxf(0, v.x / v.y - .62) * 4.8; cam.look_at_from_position(Vector3(c.x, p.y + 3.9, c.z), Vector3(p.x, p.y + 1.35, p.z))
+	fx.step(dt); world.update(clock, cam, race); rush += ((1.0 if mode == "race" and race.player.boost > 0 else 0.0) - rush) * minf(1, dt * 6); ui.lines.material.set_shader_parameter("rush", rush); flash = maxf(0, flash - dt * 2.8); ui.lines.material.set_shader_parameter("flash", flash)
 
 # 手機跑不動時，先稍微降低 3D 解析度，再減少草量，最後關光暈
 func pace(dt: float) -> void:

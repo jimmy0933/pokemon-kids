@@ -11,10 +11,14 @@ var anim: Array = []
 var seat := 0.0
 var yaw := 0.0
 var roll := 0.0
-const SIZE := .68 # 比賽時的體型，小一點才看得到風景
+const SIZE := .54 # 比賽時的體型，小一點才看得到風景
 var size := 1.0
 var hop := 0.0
 var shell: MeshInstance3D
+var jets: Array[MeshInstance3D] = []
+var jet_mat: ShaderMaterial
+var jet := 0.0
+var lamp: OmniLight3D
 
 static func mesh(n: String) -> Mesh: return load("res://assets/mesh/%s.res" % n)
 
@@ -98,6 +102,10 @@ func setup(m: Dictionary, car: Dictionary, paint = null, wheel := "plain", level
 	var st: Array = d.car[car.id].seat
 	seat = st[0]; body.position = Vector3(0, seat, st[1]); body.scale = Vector3.ONE * 1.08
 	add_child(kart); add_child(body)
+	jet_mat = ShaderMaterial.new(); jet_mat.shader = preload("res://shaders/jet.gdshader")
+	for s in [-1, 1]:
+		var j := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = .27; c.bottom_radius = .5; c.height = 1; c.radial_segments = 14; c.rings = 6; c.cap_top = false; c.cap_bottom = false
+		j.mesh = c; j.material_override = jet_mat; j.rotation.x = PI / 2; j.position = Vector3(s * .42, .58, -2.35); j.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; j.visible = false; j.custom_aabb = AABB(Vector3(-1, -4, -1), Vector3(2, 5, 2)); kart.add_child(j); jets.append(j)
 	return self
 
 func animate(t: float, k: float) -> void:
@@ -130,6 +138,11 @@ func drive(k: Race.Kart, track: Track, t: float, dt: float) -> Track.At:
 	kart.position.y = absf(sin(t * 21 + k.i)) * .04 * run
 	body.rotation.z = lean * .022; body.rotation.x = -.14 if k.boost > 0 else 0.0; body.position.y = seat + sin(t * 15 + k.i) * .035
 	animate(t + k.i, minf(1.4, run))
+	jet = move_toward(jet, (3.8 if k.special == "dash" else 3.0) if k.boost > 0 else 0.0, dt * 14)
+	jet_mat.set_shader_parameter("power", jet); for j in jets: j.visible = jet > .05
+	if k.player: # 只有自己的車照亮地面，省效能
+		if not lamp: lamp = OmniLight3D.new(); lamp.position = Vector3(0, .9, -3); lamp.light_color = Color("ff9a3c"); lamp.omni_range = 7; lamp.shadow_enabled = false; add_child(lamp)
+		lamp.visible = jet > .05; lamp.light_energy = jet * (1.5 + randf() * .5)
 	var on := k.shield > 0 or k.frozen > 0
 	if on and not shell:
 		shell = MeshInstance3D.new(); shell.mesh = mesh("shell"); shell.position.y = 1.2; shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

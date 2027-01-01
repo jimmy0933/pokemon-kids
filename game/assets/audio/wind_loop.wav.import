@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://ch3hkvkvi8j33"
-path="res://.godot/imported/fx_pad.wav-67bcf9f3fb06e665b4aea033257bb7a0.sample"
+uid="uid://nrloojo843t4"
+path="res://.godot/imported/wind_loop.wav-c4e00f65e6bc7fac61e5edb210fd10cf.sample"
 
 [deps]
 
-source_file="res://assets/audio/fx_pad.wav"
-dest_files=["res://.godot/imported/fx_pad.wav-67bcf9f3fb06e665b4aea033257bb7a0.sample"]
+source_file="res://assets/audio/wind_loop.wav"
+dest_files=["res://.godot/imported/wind_loop.wav-c4e00f65e6bc7fac61e5edb210fd10cf.sample"]
 
 [params]
 

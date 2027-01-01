@@ -13,6 +13,12 @@ func go() -> void:
 			s.mon = p[3] if p.size() > 3 else "dino"; m.start(); m.count = 0; var secs := float(p[2]) if p[0] == "race" else 300.0; m.race.player.charge = 0
 			while m.race.time < secs and not m.race.done: m.race.step(1.0 / 60); m.race.player.charge = minf(m.race.player.charge, .8)
 			m.race.events.clear(); m.chase(m.race.player, 0, true); if p[0] == "result": m.finish()
+		if p[0] == "race" and p.size() > 4: # 第五欄：boost、special、drift，實際跑幾格再拍
+			m.mode = "race"; var k: Race.Kart = m.race.player; if p[4] == "boost": m.race.add_boost(k, 2, 1.45); m.race.emit("pad", k)
+			elif p[4] == "special": k.charge = 1.0; m.race.use(k)
+			elif p[4] == "drift": m.ui.steer = 1.0; m.touches[0] = 1.0
+			for i in 12: await process_frame
+			m.ui.steer = 0; m.touches.clear()
 		for i in 6: m.ui.fade.visible = false; await process_frame
 		await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/%s.png" % [a[0], x.replace(":", "_")])
 		print(x, " 物件 ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " 三角形 ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))

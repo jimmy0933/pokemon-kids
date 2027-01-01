@@ -42,7 +42,7 @@
 | `game/scripts/game.gd`、`old_save.gd` | 存檔，以及從 v3 搬移進度 |
 | `game/shaders/` | 著色器 |
 | `game/assets/` | 由 `tools/bake/` 產生的模型、貼圖、聲音與資料，不要手動修改 |
-| `tools/bake/` | 用程式產生素材：`data.js` 怪獸與價格、`models.js` 怪獸、`cars.js` 車子、`themes.js` 賽道裝飾、`audio.js` 音樂 |
+| `tools/bake/` | 用程式產生素材：`data.js` 怪獸與價格、`models.js` 怪獸、`cars.js` 車子、`themes.js` 賽道裝飾、`audio.js` 音樂、`sfx.py` 音效 |
 | `tools/real/` | 下載並精簡 Poly Haven 掃描素材：`fetch.py` 下載、`build.py` 樹木岩石、`surface.py` 天空與表面 |
 
 重新產生素材（需要 Playwright）：先 `node tools/bake/bake.js`，再 `godot --headless --path game -s ../tools/bake/mesh.gd -- 0 1`。

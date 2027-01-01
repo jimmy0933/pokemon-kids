@@ -153,6 +153,7 @@ func scatter(_th: Dictionary) -> void:
 			mats[n] = scan(n) if n.begins_with("r_") else skin(n)
 			if not n.begins_with("r_"): mats[n].set_shader_parameter("sway", track.info.sway.get(n, 0.0))
 		var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = mats[n]; add_child(o)
+		if n.begins_with("r_") and mats[n].shader.resource_path.ends_with("rock.gdshader"): o.lod_bias = 6.0 # 大岩石太早簡化會碎掉
 		var base := n.rstrip("_0123456789"); var little: bool = base in LITTLE; var small: bool = little or n in ["p_gumdrop", "p_anemone", "p_star", "p_alienPlant", "r_bush", "r_crate", "r_barrel"] or n.begins_with("p_post")
 		if little: grass.append(mm)
 		if small: o.visibility_range_end = 95.0 if little else 160.0; o.visibility_range_end_margin = 10.0

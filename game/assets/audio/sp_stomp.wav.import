@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://di2y05ys6m1mm"
-path="res://.godot/imported/fx_special.wav-5d3b5d4e0dd56ec50fc0c96fcc160906.sample"
+uid="uid://dg307c81kdvbw"
+path="res://.godot/imported/sp_stomp.wav-55d43dd3112784b3f22b4d49b96fcfaa.sample"
 
 [deps]
 
-source_file="res://assets/audio/fx_special.wav"
-dest_files=["res://.godot/imported/fx_special.wav-5d3b5d4e0dd56ec50fc0c96fcc160906.sample"]
+source_file="res://assets/audio/sp_stomp.wav"
+dest_files=["res://.godot/imported/sp_stomp.wav-55d43dd3112784b3f22b4d49b96fcfaa.sample"]
 
 [params]
 

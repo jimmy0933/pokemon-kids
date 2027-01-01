@@ -170,9 +170,9 @@ func step(dt: float) -> void:
 					it.off = time + 12; k.stars += 1; k.charge = minf(1, k.charge + .06); emit("star", k)
 			elif it.type == "pad":
 				if gap < 2.4 and k.y < 1.5 and k.boost < .9: add_boost(k, 1.2, 1.45); emit("pad", k)
-			elif gap < 1.7 and k.y < 1.5: it.off = time + 8; hit(k, "cone")
+			elif gap < 1.5 and k.y < 1.5: it.off = time + 8; hit(k, "cone")
 		for b in beans:
-			if b.by != k.i and not (easy and k.player) and k.y < 1.5 and absf(track.delta(b.s, k.prog)) < 1.6 and absf(b.d - k.d) < 1.7: b.ttl = 0.0; hit(k, "bean")
+			if b.by != k.i and not (easy and k.player) and k.y < 1.5 and absf(track.delta(b.s, k.prog)) < 1.6 and absf(b.d - k.d) < 1.5: b.ttl = 0.0; hit(k, "bean")
 		var lap := floori(k.prog / track.length)
 		if lap > k.lap:
 			k.lap = lap
@@ -187,9 +187,9 @@ func step(dt: float) -> void:
 	for i in karts.size(): for j in range(i + 1, karts.size()): # 車碰車只會彈開
 		var a := karts[i]
 		var b := karts[j]
-		if absf(track.delta(a.prog, b.prog)) > 3.2 or absf(a.y - b.y) > 1.6: continue
+		if absf(track.delta(a.prog, b.prog)) > 2.7 or absf(a.y - b.y) > 1.6: continue
 		var dd := a.d - b.d
-		var w := 2.3 + (.8 if a.giant else 0.0) + (.8 if b.giant else 0.0)
+		var w := 1.9 + (.8 if a.giant else 0.0) + (.8 if b.giant else 0.0)
 		if absf(dd) > w: continue
 		var push := (w - absf(dd)) * .5 * minf(1, dt * 14) * (1 if dd >= 0 else -1)
 		if not a.giant: a.d += push * (2 if b.giant else 1)
