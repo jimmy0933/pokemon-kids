@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="怪獸衝衝賽車"
-config/version="4.0"
+config/version="5.0"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.6", "Mobile")
 config/icon="res://assets/ui/icon.png"
@@ -47,7 +47,4 @@ environment/defaults/default_clear_color=Color(0.36, 0.72, 0.95, 1)
 mesh_lod/lod_change/threshold_pixels=1.5
 
 [shader_globals]
-hemi_sky={"type": "color", "value": Color(1, 1, 1, 1)}
-hemi_ground={"type": "color", "value": Color(0.5, 0.5, 0.5, 1)}
-hemi_power={"type": "float", "value": 0.5}
 cloud_shade={"type": "float", "value": 0.2}

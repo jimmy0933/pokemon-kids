@@ -202,7 +202,8 @@ func chase(k: Race.Kart, dt: float, snap := false) -> void:
 	c_d += (k.d * .8 - c_d) * (1.0 if snap else minf(1, dt * 6)); c_s = k.prog if snap else c_s + (k.prog - c_s) * minf(1, dt * 14)
 	c_fov += ((82.0 if k.boost > 0 else 69.0) - c_fov) * minf(1, dt * 4); shake = maxf(0, shake - dt * 2)
 	var a := track.pos(c_s - 9.2, c_d); var me := track.pos(k.prog, c_d); var b := track.pos(k.prog + 13, c_d * .75); var y := me.y + 6.1 + k.y * .5 + (1.3 if k.giant > 0 else 0.0); c_y = y if snap else c_y + (y - c_y) * minf(1, dt * 7)
-	var sh := shake * .3; cam.fov = c_fov; cam.look_at_from_position(Vector3(a.x + (randf() - .5) * sh, maxf(c_y, a.y + 3) + (randf() - .5) * sh, a.z), Vector3(b.x, b.y + .6, b.z))
+	var to := (Vector2(me.x - a.x, me.z - a.z).normalized() * .5 + Vector2(b.x - a.x, b.z - a.z).normalized() * .5).normalized() # 看向主角與前方之間，彎道也不會把主角擠到邊邊
+	var sh := shake * .3; cam.fov = c_fov; cam.look_at_from_position(Vector3(a.x + (randf() - .5) * sh, maxf(c_y, a.y + 3) + (randf() - .5) * sh, a.z), Vector3(a.x + to.x * 22, b.y + .6, a.z + to.y * 22))
 
 # ---- 主迴圈 ----
 func _process(dt: float) -> void:
@@ -229,14 +230,14 @@ func _process(dt: float) -> void:
 		for c in cars:
 			var p: Track.At = c.o.drive(c.k, track, clock, dt); var gap := track.delta(c.k.prog, race.player.prog); var on: bool = c.k.player or ((gap < -5 or gap > 18) if mode == "result" else gap > -3.4) # 靠近鏡頭的車不顯示，避免擋住主角
 			c.o.visible = on; if on and mode == "race" and gap < 90: trail(c, p, dt)
-		if mode == "result": var k := race.player; var t := track.at(k.prog); var p: Vector3 = cars[0].o.position; var a := clock * .35; cam.fov = 62; cam.look_at_from_position(p + Vector3(t.tx * 10 + sin(a) * 2, 3.4, t.tz * 10 + cos(a) * 2), p - Vector3(0, .5, 0))
+		if mode == "result": var k := race.player; var t := track.at(k.prog); var p: Vector3 = cars[0].o.position; var a := clock * .35; cam.fov = 62; cam.look_at_from_position(p + Vector3(t.tx * 9 + sin(a) * 2, 3.2, t.tz * 9 + cos(a) * 2), p - Vector3(0, .6, 0))
 		else: chase(race.player, dt)
 	elif hero:
 		var p := track.pos(HOME_S, 0); var h := maxf(0, 1 - (clock - hero.hop) * 2.2); hero.position.y = p.y + absf(sin(h * TAU)) * h * 2; hero.rotation.y = p.yaw() + sin(clock * .55) * .55 - .45; hero.animate(clock, .3); hero.body.scale = Vector3(1.08, 1.08 + sin(clock * 3) * .025, 1.08)
-		var c := track.pos(HOME_S + 11.5, .5); var v := get_viewport().get_visible_rect().size; cam.fov = 47 - maxf(0, v.x / v.y - .62) * 4.8; cam.look_at_from_position(Vector3(c.x, p.y + 3.2, c.z), Vector3(p.x, p.y + 1.25, p.z))
+		var c := track.pos(HOME_S + 15.5, .5); var v := get_viewport().get_visible_rect().size; cam.fov = 47 - maxf(0, v.x / v.y - .62) * 4.8; cam.look_at_from_position(Vector3(c.x, p.y + 3.9, c.z), Vector3(p.x, p.y + 1.35, p.z))
 	fx.step(dt); world.update(clock, cam, race); rush += ((1.0 if mode == "race" and race.player.boost > 0 else 0.0) - rush) * minf(1, dt * 6); ui.lines.material.set_shader_parameter("rush", rush)
 
-# 手機跑不動時，先稍微降低 3D 解析度，再關光暈
+# 手機跑不動時，先稍微降低 3D 解析度，再減少草量，最後關光暈
 func pace(dt: float) -> void:
 	if still or dt > .5: return
 	slow_t += dt; slow_n += 1
@@ -245,4 +246,5 @@ func pace(dt: float) -> void:
 	if avg > 1.0 / 48:
 		if v.scaling_3d_scale > .72: v.scaling_3d_scale -= .1
 		elif v.msaa_3d == Viewport.MSAA_4X: v.msaa_3d = Viewport.MSAA_2X
+		elif not world.thinned: world.thin()
 		else: world.env.glow_enabled = false

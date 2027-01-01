@@ -3,7 +3,6 @@ class_name Racer extends Node3D
 
 static var toy := preload("res://shaders/toy.gdshader")
 static var glow := preload("res://shaders/glow.gdshader")
-static var outline: ShaderMaterial
 static var plain: ShaderMaterial
 var kart := Node3D.new()
 var body := Node3D.new()
@@ -12,6 +11,7 @@ var anim: Array = []
 var seat := 0.0
 var yaw := 0.0
 var roll := 0.0
+const SIZE := .68 # 比賽時的體型，小一點才看得到風景
 var size := 1.0
 var hop := 0.0
 var shell: MeshInstance3D
@@ -24,34 +24,68 @@ static func mat(o := {}) -> ShaderMaterial:
 	for k in o: m.set_shader_parameter(k, o[k])
 	return m
 
-# 本體不投影，由外框投影，省繪製量
+static func real(n: String) -> Texture2D: return load("res://assets/real/k_%s.webp" % n)
+
+# 有簡化外形的就用它投影，省繪製量
 static func solid(n: String, m: Material = null) -> Node3D:
-	if not outline: outline = ShaderMaterial.new(); outline.shader = preload("res://shaders/outline.gdshader"); plain = mat()
+	if not plain: plain = mat()
 	var o := MeshInstance3D.new()
 	o.mesh = mesh(n); o.material_override = m if m else plain
-	if ResourceLoader.exists("res://assets/mesh/%s_hull.res" % n):
-		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var h := MeshInstance3D.new()
-		h.mesh = mesh(n + "_hull"); h.material_override = outline; o.add_child(h)
+	if ResourceLoader.exists("res://assets/mesh/%s_hull.res" % n): shade(o, n + "_hull")
 	return o
+
+static func shade(o: MeshInstance3D, n: String) -> void:
+	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var h := MeshInstance3D.new(); h.mesh = mesh(n); h.material_override = plain; h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; o.add_child(h)
+
+# 每隻怪獸的皮膚
+const SKIN := {
+	"dino": {"det": "scale", "dscale": 1.5, "bump": 1.0, "stain": .8, "rough": .5, "coat": .25, "soft": .1, "gray": .28},
+	"ember": {"det": "coal", "dscale": .9, "bump": 1.3, "stain": 1.1, "rough": .85, "soft": 0.0, "lava": 1.0, "gray": .35},
+	"bubble": {"det": "jelly", "dscale": .8, "bump": .35, "stain": .35, "rough": .12, "coat": 1.0, "soft": .8, "jelly": 1.0, "gray": .05},
+	"pod": {"det": "plant", "dscale": .8, "bump": .9, "stain": .8, "rough": .55, "coat": .15, "soft": .4, "gray": .22},
+	"storm": {"det": "fur", "dscale": 1.2, "bump": .8, "stain": .9, "rough": .95, "soft": .2, "gray": .2, "len": .13},
+	"pop": {"det": "ice", "dscale": .8, "bump": .8, "stain": .6, "rough": .1, "coat": 1.0, "soft": .7, "jelly": .5, "gray": .1},
+	"boulder": {"det": "rock", "dscale": .8, "bump": 1.5, "stain": 1.1, "rough": .92, "soft": 0.0, "moss": 1.0, "gray": .3},
+	"whirl": {"det": "feather", "dscale": 1.0, "bump": .9, "stain": .8, "rough": .8, "soft": .3, "gray": .15},
+	"moon": {"det": "fur", "dscale": 1.2, "bump": .8, "stain": .9, "rough": .95, "soft": .2, "gray": .12, "len": .075},
+}
+const FUR_LAYERS := 12
+static var creature := preload("res://shaders/creature.gdshader")
+static func skin(id: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = creature; var s: Dictionary = SKIN[id]
+	for k in s: if k != "len": m.set_shader_parameter(k, real(s[k]) if k == "det" else s[k])
+	return m
+
+static func fur(id: String) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh("mon_%s_fur" % id); mm.instance_count = FUR_LAYERS
+	for i in FUR_LAYERS: mm.set_instance_transform(i, Transform3D()); mm.set_instance_custom_data(i, Color((i + 1.0) / FUR_LAYERS, 0, 0))
+	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.visibility_range_end = 60.0
+	var m := ShaderMaterial.new(); m.shader = preload("res://shaders/fur.gdshader"); m.set_shader_parameter("len", SKIN[id].len); o.material_override = m
+	return o
+
+static func paint_mat(o := {}) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = preload("res://shaders/car.gdshader"); m.set_shader_parameter("det", real("leather"))
+	for k in o: m.set_shader_parameter(k, o[k])
+	return m
 
 func setup(m: Dictionary, car: Dictionary, paint = null, wheel := "plain", level := 1) -> Racer:
 	var d := Game.data
 	var color: String = paint.color if paint and paint.color else car.color if car.has("color") else m.kart
 	var tone: Array = d.tones[color]
 	var metal := 1.0 if paint and paint.get("metal", false) else 0.0
-	kart.add_child(solid("car_" + car.id, mat({"paint": Color(tone[0]), "paint_dark": Color(tone[1]), "paint_light": Color(tone[2]), "metal": metal * .85, "rough": .3, "coat": .7})))
+	kart.add_child(solid("car_" + car.id, paint_mat({"paint": Color(tone[0]), "paint_dark": Color(tone[1]), "paint_light": Color(tone[2]), "metal": metal})))
+	var rubber := paint_mat({"tyre": 1.0})
 	for w in d.car[car.id].wheels:
 		var piv := Node3D.new()
 		var spin := Node3D.new()
-		spin.add_child(solid("wheel_" + wheel))
-		var h := MeshInstance3D.new(); h.mesh = mesh("wheel_hull"); h.material_override = outline; spin.add_child(h)
-		(spin.get_child(0) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var tyre := solid("wheel_" + wheel, rubber); shade(tyre, "wheel_hull"); spin.add_child(tyre)
 		piv.position = Vector3(w[0], .46 * w[2], w[1]); piv.scale = Vector3.ONE * w[2]; piv.add_child(spin); kart.add_child(piv)
 		wheels.append({"piv": piv, "spin": spin, "front": w[1] > 0, "size": w[2]})
-	body.add_child(solid("mon_" + m.id))
+	var hide := skin(m.id); body.add_child(solid("mon_" + m.id, hide))
+	if SKIN[m.id].has("len"): body.add_child(fur(m.id))
 	for a in d.mon[m.id]:
-		var o := solid(a.mesh)
+		var o := solid(a.mesh, hide)
 		o.position = Vector3(a.p[0], a.p[1], a.p[2]); body.add_child(o); anim.append([o, a.kind, a.sign])
 	if level > 1: # 2 級披風，3 級光翼與光環
 		var c := solid("cape_" + m.id); c.position = Vector3(0, 1.12, -.86); body.add_child(c); anim.append([c, "cape", 0])
@@ -87,8 +121,8 @@ func drive(k: Race.Kart, track: Track, t: float, dt: float) -> Track.At:
 	var lean := clampf(k.lean, -16, 16)
 	yaw += (-lean * .021 - yaw) * minf(1, dt * 10)
 	rotation = Vector3(-atan(p.slope), p.yaw() + yaw + (k.spin / .8 * TAU if k.spin > 0 else 0.0), 0)
-	size += (1 + minf(1, k.giant * 2) * .75 - size) * minf(1, dt * 9); scale = Vector3.ONE * size
-	roll = fmod(roll + k.v * dt / .46, TAU * 60)
+	size += (1 + minf(1, k.giant * 2) * .75 - size) * minf(1, dt * 9); scale = Vector3.ONE * size * SIZE
+	roll = fmod(roll + k.v * dt / .46 / SIZE, TAU * 60)
 	for w in wheels:
 		w.spin.rotation.x = roll / w.size
 		if w.front: w.piv.rotation.y = -lean * .03

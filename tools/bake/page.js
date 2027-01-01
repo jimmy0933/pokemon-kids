@@ -20,7 +20,7 @@
       const P = g.attributes.position, N = g.attributes.normal, flip = m.determinant() < 0; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, yh = g.boundingBox.max.y - y0 || 1; let tri = [];
       for (let i = 0; i < P.count; i++) {
         const t = (P.getY(i) - y0) / yh; v.fromBufferAttribute(P, i).applyMatrix4(m); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
-        const rgb = ['r', 'g', 'b'].map(k => srgb(c1[k] + (c2[k] - c1[k]) * t)), w = [0, 1, 2].map(k => w1[k] + (w2[k] - w1[k]) * t);
+        const rgb = ['r', 'g', 'b'].map(k => srgb(c1[k] + (c2[k] - c1[k]) * t)), w = a.eye ? [P.getX(i) * .5 + .5, P.getY(i) * .5 + .5, P.getZ(i) > 0 ? 1 : .5] : a.m ? [...a.m, 0] : o.mon ? [.3, .3, 0] : [0, 1, 2].map(k => w1[k] + (w2[k] - w1[k]) * t);
         const id = [v.x, v.y, v.z, n.x, n.y, n.z].map(x => Math.round(x * 400)).join() + rgb.map(x => Math.round(x * 60)).join() + em + w.map(x => Math.round(x * 30)).join();
         let j = key.get(id); if (j === undefined) { j = pos.length / 3; key.set(id, j); pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); col.push(...rgb, em); pw.push(...w); }
         tri.push(j); if (tri.length === 3) { if (tri[0] !== tri[1] && tri[1] !== tri[2] && tri[0] !== tri[2]) idx.push(...(flip ? tri : [tri[0], tri[2], tri[1]])); tri = []; }
@@ -28,6 +28,34 @@
     }
     return { pos, nor, col, pw, idx, ...o };
   }
+
+  // 雕塑：把大塊零件融合成一體的表面（距離場加表面網格），接縫平滑、皮膚連續
+  function sculpt(parts, sk, h) {
+    const E = [], rest = [], tints = [], holes = [], m = new T.Matrix4(), q = new T.Quaternion(), c = x => { const k = new T.Color(x); return [k.r, k.g, k.b]; };
+    for (const part of parts) { const [g, color, o = {}] = part, s = typeof o.s === 'number' ? [o.s, o.s, o.s] : o.s || [1, 1, 1], P = g.parameters || {}, box = g.userData.box;
+      if (o.eye) holes.push([...o.p, s[0] * 1.25]); if (o.m && o.m[1] > .7) holes.push([...o.p, Math.max(...s) * 1.1]);
+      if (o.tint) { tints.push([...o.p, s[0], c(color), o.tint]); continue; }
+      const full = g.type === 'SphereGeometry' && (P.thetaLength || 9) > 3.1 || g.type === 'IcosahedronGeometry', R = P.radius || 1, size = box ? Math.min(...box.slice(0, 3)) / 2 * Math.min(...s) : Math.min(...s) * R, large = box ? Math.max(...box.slice(0, 3)) / 2 : Math.max(...s) * R;
+      if (o.f || o.eye || o.e || !(full || box) || !(size > .1 || large > .25 && size > .07)) { rest.push(part); continue; }
+      q.setFromEuler(new T.Euler(...(o.r || [0, 0, 0]))); m.compose(new T.Vector3(...(o.p || [0, 0, 0])), q, new T.Vector3(1, 1, 1)).invert(); E.push({ m: [...m.elements], r: box ? box.slice(0, 3).map((v, i) => v / 2 * s[i]) : s.map(v => v * R), b: box ? box[3] : 0, a: c(color), z: c(o.c2 || color) }); }
+    const n3 = (x, y, z) => Math.sin(x * 5.1 + Math.sin(y * 4.3 + z * 2.1) * 1.7) * Math.cos(z * 4.7 + Math.sin(x * 3.9 + y * 2.3) * 1.5) + .5 * Math.sin(y * 11 + Math.sin(z * 9 + x * 7) * 1.4) * Math.cos(x * 10.3 + Math.sin(y * 8.1) * 1.3);
+    const one = (e, x, y, z) => { const M = e.m, X = M[0] * x + M[4] * y + M[8] * z + M[12], Y = M[1] * x + M[5] * y + M[9] * z + M[13], Z = M[2] * x + M[6] * y + M[10] * z + M[14], [a, b, c] = e.r; e.y = Math.max(0, Math.min(1, Y / b * .5 + .5));
+      if (e.b) { const u = Math.abs(X) - a + e.b, v = Math.abs(Y) - b + e.b, w = Math.abs(Z) - c + e.b; return Math.hypot(Math.max(u, 0), Math.max(v, 0), Math.max(w, 0)) + Math.min(Math.max(u, v, w), 0) - e.b; }
+      const k0 = Math.hypot(X / a, Y / b, Z / c), k1 = Math.hypot(X / a / a, Y / b / b, Z / c / c); return k1 < 1e-6 ? -Math.min(a, b, c) : k0 * (k0 - 1) / k1; };
+    const dist = (x, y, z) => { let d = 9; for (const e of E) { const v = one(e, x, y, z), t = Math.max(0, Math.min(1, .5 + .5 * (d - v) / sk.k)); d = d * (1 - t) + v * t - sk.k * t * (1 - t); } return d - (sk.rough ? n3(x, y, z) * sk.rough : 0); };
+    const lo = [-1.5, -.45, -1.3], N = [3, 3.1, 2.6].map(v => Math.ceil(v / h)), W = N[0] + 1, H = W * (N[1] + 1), F = new Float32Array(H * (N[2] + 1)); for (let k = 0; k <= N[2]; k++) for (let j = 0; j <= N[1]; j++) for (let i = 0; i <= N[0]; i++) F[i + j * W + k * H] = dist(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h);
+    const id = new Int32Array(F.length).fill(-1), out = { pos: [], nor: [], col: [], pw: [], idx: [] }, C8 = [0, 1, W, W + 1, H, H + 1, H + W, H + W + 1], ED = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+    for (let k = 0; k < N[2]; k++) for (let j = 0; j < N[1]; j++) for (let i = 0; i < N[0]; i++) { const o = i + j * W + k * H; let x = 0, y = 0, z = 0, n = 0; for (const [a, b] of ED) { const u = F[o + C8[a]], v = F[o + C8[b]]; if (u < 0 === v < 0) continue; const t = u / (u - v), l = (q, s) => (q >> s) & 1; x += l(a, 0) + (l(b, 0) - l(a, 0)) * t; y += l(a, 1) + (l(b, 1) - l(a, 1)) * t; z += l(a, 2) + (l(b, 2) - l(a, 2)) * t; n++; } if (!n) continue;
+      let p = [lo[0] + (i + x / n) * h, lo[1] + (j + y / n) * h, lo[2] + (k + z / n) * h], g; const e = .012, grad = () => { const g = [dist(p[0] + e, p[1], p[2]) - dist(p[0] - e, p[1], p[2]), dist(p[0], p[1] + e, p[2]) - dist(p[0], p[1] - e, p[2]), dist(p[0], p[1], p[2] + e) - dist(p[0], p[1], p[2] - e)], l = Math.hypot(...g) || 1; return g.map(v => v / l); };
+      g = grad(); const d = dist(...p); p = p.map((v, q) => v - g[q] * d); g = grad();
+      let c = [0, 0, 0], w = 0; for (const q of E) { const v = Math.exp(-Math.max(-.05, one(q, ...p)) / .028); w += v; for (let s = 0; s < 3; s++) c[s] += v * (q.a[s] + (q.z[s] - q.a[s]) * q.y); } c = c.map(v => v / w); for (const [X, Y, Z, R, tc, am] of tints) { const v = am * Math.max(0, 1 - Math.hypot(p[0] - X, p[1] - Y, p[2] - Z) / R) ** 1.2; c = c.map((q, s) => q + (tc[s] - q) * v); }
+      let fur = 1; for (const [X, Y, Z, R] of holes) fur = Math.min(fur, Math.max(0, (Math.hypot(p[0] - X, p[1] - Y, p[2] - Z) - R) / .13)); id[o] = out.pos.length / 3; out.pos.push(...p); out.nor.push(...g); out.col.push(...c.map(srgb), .125); out.pw.push(1, .2, 0); (out.fur = out.fur || []).push(fur); }
+    const quad = (a, b, c, d, f) => { a = id[a]; b = id[b]; c = id[c]; d = id[d]; if (a < 0 || b < 0 || c < 0 || d < 0) return; f ? out.idx.push(a, b, c, a, c, d) : out.idx.push(a, c, b, a, d, c); };
+    for (let k = 1; k < N[2]; k++) for (let j = 1; j < N[1]; j++) for (let i = 1; i < N[0]; i++) { const o = i + j * W + k * H, s = F[o] < 0; if (s !== F[o + 1] < 0) quad(o - W - H, o - H, o, o - W, !s); if (s !== F[o + W] < 0) quad(o - 1 - H, o - 1, o, o - H, !s); if (s !== F[o + H] < 0) quad(o - 1 - W, o - W, o, o - 1, !s); }
+    return { out, rest };
+  }
+  const join = (a, b) => { const n = a.pos.length / 3; for (const k of ['pos', 'nor', 'col', 'pw']) a[k] = a[k].concat(b[k]); a.idx = a.idx.concat(b.idx.map(i => i + n)); return a; };
+  const creature = (name, parts, sk, h = .05) => { const { out, rest } = sculpt(parts, sk, h); emit(name, occlude(join(out, bakeMesh(rest, { mon: 1 })))); if (sk.fur && !/_\d$/.test(name)) { const f = sculpt(parts, sk, .085).out; f.pw = f.fur.flatMap(v => [v, 0, 0]); emit(name + '_fur', occlude(f)); } };
 
   // 環境遮蔽：從 72 個方向拍深度圖，看每個頂點被擋住多少
   const rdr = new T.WebGLRenderer({ antialias: false }), RS = 384, rt = new T.WebGLRenderTarget(RS, RS, { type: T.FloatType, magFilter: T.NearestFilter, minFilter: T.NearestFilter }), buf = new Float32Array(RS * RS * 4);
@@ -54,7 +82,7 @@
 
   out.models = () => {
     const d = { mon: {}, car: {}, tones: {}, wheel: {} };
-    for (const m of DATA.MONSTERS) { const b = MODELS.BODY[m.id](); solid('mon_' + m.id, b.parts); d.mon[m.id] = b.anim.map(([parts, p, kind, sign], i) => { solid(`mon_${m.id}_${i}`, parts); return { mesh: `mon_${m.id}_${i}`, p, kind, sign: sign || 0 }; });
+    for (const m of DATA.MONSTERS) { const b = MODELS.BODY[m.id](); const sk = MODELS.SKIN[m.id]; creature('mon_' + m.id, b.parts, sk); d.mon[m.id] = b.anim.map(([parts, p, kind, sign], i) => { parts.some(x => x[0].type === 'SphereGeometry' && Math.min(...[x[2].s || 1].flat()) > .12) && !(m.id === 'bubble') ? creature(`mon_${m.id}_${i}`, parts, { k: .1, rough: 0 }, .045) : emit(`mon_${m.id}_${i}`, occlude(bakeMesh(parts, { mon: 1 }))); return { mesh: `mon_${m.id}_${i}`, p, kind, sign: sign || 0 }; });
       solid(`cape_${m.id}`, [[G.flat([[-.3, 0], [.3, 0], [.62, -.95], [.32, -.82], [0, -1.02], [-.32, -.82], [-.62, -.95]], .05, .03), m.dark, { c2: m.color }]]); }
     solid('collar', [[G.tor(.6, .09), '#ffd23f', { p: [0, .32, 0], r: [1.57, 0, 0], s: [1.15, 1.15, 1] }], [G.star(.2, .1, .08), '#fff0a0', { p: [0, .32, .76] }]]);
     for (const s of [-1, 1]) emit(s < 0 ? 'wing_l' : 'wing_r', bakeMesh([[G.flat([[0, 0], [s * .5, .75], [s * 1.35, 1.15], [s * 1.15, .68], [s * 1.5, .5], [s * 1.05, .22], [s * 1.2, -.1], [s * .5, -.18]], .03, 0), '#ffffff']]));
@@ -69,10 +97,10 @@
 
   const { PROPS, FAUNA, SWAY, OBST } = { ...THEMES, PROPS: WORLD.PROPS }, val = p => typeof p === 'function' ? p() : p;
   out.shared = () => {
-    for (const k of new Set(Object.values(THEMES.THEMES).flatMap(t => t.decor.map(d => d[0])))) emit('p_' + k, occlude(bakeMesh(val(PROPS[k])), true));
+    for (const k of new Set(Object.values(THEMES.THEMES).flatMap(t => t.decor.map(d => d[0])).filter(k => !k.startsWith('r_')))) emit('p_' + k, occlude(bakeMesh(val(PROPS[k])), true));
     for (const k in FAUNA) emit('f_' + k, occlude(bakeMesh(FAUNA[k]())));
     const cs = ['#ff5d6c', '#ffc23d', '#4fc18b', '#35a8f0', '#a56bff'];
-    emit('p_arch', occlude(bakeMesh([...Array(21)].map((_, i) => { const t = i / 20 * Math.PI; return [G.ball(14, 10), cs[i % 5], { p: [Math.cos(t) * 10.6, Math.sin(t) * 9.5, 0], s: .92 }]; })), true));
+    emit('p_arch', occlude(bakeMesh([...Array(12)].flatMap((_, i) => { const a = i / 12 * Math.PI, g = new T.TorusGeometry(10.6, .95, 16, 7, Math.PI / 12); return [[g, ['#d8dde2', '#c8413c', '#d8dde2', '#2b6ca8'][i % 4], { r: [0, 0, a], s: [1, .92, 1] }], [new T.TorusGeometry(10.6, 1.0, 14, 1, .012), '#8a9098', { r: [0, 0, a], s: [1, .92, 1] }]]; })), true));
     solid('gate', [-1, 1].flatMap(x => [[G.cyl(.7, .85, 9, 16), '#ff5a5f', { p: [x * 10.4, 4.2, 0], c2: '#ff8f7a' }], ...[1.6, 4, 6.4].map(y => [G.cyl(.82, .85, .9, 16), '#ffffff', { p: [x * 10.4, y, 0] }]), [G.ball(16, 12), '#ffd23f', { p: [x * 10.4, 9.4, 0], s: 1.15, c2: '#fff0a0' }], [G.box(20.4, .22, .9, .1), '#ffd23f', { p: [0, 7.6 + x * 1.6, 0] }]]), true);
     solid('pole', [[G.cyl(.13, .13, 2.4, 8), '#ffffff', { p: [0, 1.2, 0] }], [G.box(3.9, 2.1, .2, .1), '#2a2140', { p: [0, 2.9, .1] }]], true);
     [['#ff6478', '#ffffff'], ['#ffc23d', '#ff7a4f'], ['#5b7cfa', '#a5e6ff'], ['#4fc18b', '#fff3b0']].forEach((cs, i) => emit('balloon_' + i, occlude(bakeMesh([...[...Array(10)].map((_, j) => [new T.SphereGeometry(1, 4, 20, j * .6283, .6283), cs[j % 2], { s: [5, 5.8, 5] }]), [G.cone(2.6, 3.4, 12), cs[0], { p: [0, -5.4, 0], r: [Math.PI, 0, 0] }], [G.box(1.8, 1.4, 1.8, .3), '#a86a42', { p: [0, -8.6, 0] }], ...[-1, 1].flatMap(x => [-1, 1].map(z => [G.cyl(.05, .05, 2, 5), '#6b5342', { p: [x * .8, -7.2, z * .8] }]))]))));
@@ -89,7 +117,8 @@
     const t = TRACK.build(def), th = THEMES.THEMES[def.id], pal = def.pal, R = TRACK.rng(def.seed * 77), S = t.S, sm = T.MathUtils.smoothstep, mk = { mesh: [] };
     const nearest = (x, z) => { let b = 1e9, bi = 0; for (let i = 0; i < t.N; i++) { const q = (S[i].x - x) ** 2 + (S[i].z - z) ** 2; if (q < b) { b = q; bi = i; } } return { dist: Math.sqrt(b), p: S[bi] }; };
     const hill = (x, z) => Math.sin(x * .031 + 1) * Math.cos(z * .027) * 5 + Math.sin(x * .067 + z * .05) * 2.4;
-    const heightAt = (x, z) => { const n = nearest(x, z), k = sm(n.dist, 15, 62), rad = Math.hypot(x, z); let far = hill(x, z) * th.amp + th.base; if (th.far) far = th.far(far, n.dist, rad); return { h: (n.p.y - 1.3) * (1 - k) + far * k, dist: n.dist }; };
+    const ridge = (x, z) => { let v = 0, a = .55, f = .0085; for (let i = 0; i < 4; i++) { v += a * (1 - Math.abs(Math.sin(x * f + Math.sin(z * f * 1.3 + i) * 1.1 + i * 2) * Math.cos(z * f * .9 + Math.sin(x * f * .8) * 1.2))); a *= .46; f *= 2.1; } return v; };
+    const heightAt = (x, z) => { const n = nearest(x, z), k = sm(n.dist, 15, 62), rad = Math.hypot(x, z); let far = hill(x, z) * th.amp + th.base; if (th.far) far = th.far(far, n.dist, rad); if (th.mount) far += sm(n.dist, 62, 190) * th.mount * (.25 + .75 * ridge(x, z)) * (.55 + .45 * sm(rad, 150, 340)); return { h: (n.p.y - 1.3) * (1 - k) + far * k, dist: n.dist }; };
     // 地形切成 5×5 塊，看不到的不畫
     const W = 780, Q = 40, C5 = 5, st = W / (Q * C5), a = new T.Color(pal.ground), b = new T.Color(pal.ground2), H = new Map(), hh = (i, j) => { const k = i * 1000 + j; if (!H.has(k)) H.set(k, heightAt(i * st - W / 2, j * st - W / 2)); return H.get(k); };
     for (let cx = 0; cx < C5; cx++) for (let cz = 0; cz < C5; cz++) {
@@ -111,24 +140,24 @@
     for (const [kind, count, lo, hi, size] of th.decor) { let n = 0;
       for (let tries = 0; tries < count * 14 && n < count; tries++) {
         const i = Math.floor(R() * t.N), p = S[i], side = R() < .5 ? -1 : 1, off = lo + (hi - lo) * R() * R(), d = off * side, x = p.x - p.tz * d, z = p.z + p.tx * d, o = heightAt(x, z); if (o.dist < lo - .6 || o.h < -3.6 && pal.water) continue;
-        const bg = size * (.75 + R() * .55), foot = ['grass', 'reed'].includes(kind) ? .5 : ['flowers', 'bush', 'shell', 'star', 'fern', 'gumdrop', 'anemone', 'dryBush', 'alienPlant', 'crate'].includes(kind) ? 1.4 : ['house', 'mesa'].includes(kind) ? 6.5 * size : ['stall', 'longneck', 'ribs', 'dome'].includes(kind) ? 4 * size : 3 * size;
+        const bg = size * (.75 + R() * .55), foot = /^r_(grass|dry)$/.test(kind) ? .35 : /^r_(gazania|ursinia|dandelion|periwinkle|weed|fern|shell|succulent|rooibos|spurge)$/.test(kind) ? .8 : /^r_(moss|stone|boulder|red|rocks|slab|moon|log|cliff)$/.test(kind) ? bg * .5 : /^r_(crate|barrel|bush|pachira|lamp)$/.test(kind) ? 1.5 : ['grass', 'reed'].includes(kind) ? .5 : ['flowers', 'bush', 'shell', 'star', 'fern', 'gumdrop', 'anemone', 'dryBush', 'alienPlant', 'crate'].includes(kind) ? 1.4 : ['house', 'mesa'].includes(kind) ? 6.5 * size : ['stall', 'longneck', 'ribs', 'dome'].includes(kind) ? 4 * size : 3 * size;
         if (spots.some(s => Math.hypot(s[0] - x, s[1] - z) < (s[2] + foot) * .75)) continue; spots.push([x, z, foot]);
         let y = o.h; if (o.dist < 17.5) y = Math.max(y, nearest(x, z).p.y + .1 - (o.dist - 9) / 8 * 2.7);
-        const face = kind === 'fence' ? Math.atan2(p.tx, p.tz) + Math.PI / 2 : ['mill', 'snowman', 'igloo', 'stall', 'house', 'longneck', 'dome', 'clam', 'tent', 'donut', 'lolly', 'fanCoral'].includes(kind) ? Math.atan2(p.x - x, p.z - z) : R() * 6.28;
-        put('p_' + kind, i, [x, y - .12, z, face, bg, bg * (.9 + R() * .25), bg], .88 + R() * .2); n++; } }
+        const face = kind === 'fence' ? Math.atan2(p.tx, p.tz) + Math.PI / 2 : ['mill', 'snowman', 'igloo', 'stall', 'house', 'longneck', 'dome', 'clam', 'tent', 'donut', 'lolly', 'fanCoral', 'r_lamp', 'r_crate'].includes(kind) ? Math.atan2(p.x - x, p.z - z) : R() * 6.28;
+        const vr = THEMES.VARIANTS[kind] || [''], mesh = kind.startsWith('r_') ? kind + vr[Math.floor(R() * vr.length)] : 'p_' + kind, low = kind === 'r_cliff' ? bg * .12 : .12; put(mesh, i, [x, y - low, z, face, bg, bg * (.9 + R() * .25), bg], .82 + R() * .3); n++; } }
     const at = (mesh, s, d = 0, y = 0) => { const p = t.pos(s, d); put(mesh, Math.floor(t.wrap(s) / t.ds), [p.x, p.y + y, p.z, Math.atan2(p.tx, p.tz), 1, 1, 1]); };
     for (const f of [.25, .5, .75]) at('p_arch', t.L * f);
     if (th.lanterns) for (let s = 40; s < t.L - 20; s += 46) at('lanterns', s);
-    const base = th.island; [0, 1].forEach(k => emit(`p_isl_${def.id}_${k}`, occlude(bakeMesh([[G.ball(18, 12), base[0], { p: [0, .35, 0], s: [1.35, 1.15, 2.6], c2: base[1] }], ...(k ? [[G.ball(8, 6), pal.curbB, { p: [.2, 1.5, .4], s: .3 }], [G.ball(8, 6), '#ffffff', { p: [-.4, 1.35, -.8], s: .24 }]] : [])]), true)));
-    for (const f of t.forks) for (let i = 0; i <= 13; i++) at(`p_isl_${def.id}_${i % 2}`, f.a + (f.b - f.a) * i / 13);
+    const IS = { desert: ['r_red', 3.1], volcano: ['r_boulder', 3.1], space: ['r_moon1', 3.2, 'r_moon3', 2.7], snow: ['r_stone_0', 3.1, 'r_stone_1', 2.9] }[def.id] || ['r_moss_0', 3.2, 'r_moss_2', 3];
+    for (const f of t.forks) for (let i = 0; i <= 15; i++) { const s = f.a + (f.b - f.a) * i / 15, q = t.pos(s, 0), k = i % 2 * 2 % IS.length, g = IS[k + 1] * (.88 + R() * .2); put(IS[k], Math.floor(t.wrap(s) / t.ds), [q.x, q.y - .1, q.z, Math.atan2(q.tx, q.tz) + 1.57 + (R() - .5) * .5, g, g * 1.1, g * .85], .85 + R() * .3); }
     emit(`p_post_${def.id}`, bakeMesh([[G.cyl(.13, .16, .8, 8), '#f4f4fa', { p: [0, .4, 0] }], [G.cyl(.15, .15, .2, 8), pal.curbB, { p: [0, .62, 0] }], [G.ball(10, 8), th.stud, { p: [0, .92, 0], s: .2, e: th.glow ? 3 : 1.25 }]]));
     for (let i = 0; i < Math.floor(t.L / 9); i++) for (const d of [-9.5, 9.5]) at(`p_post_${def.id}`, i * 9 + 4, d);
     const cone = { meadow: [[G.cone(.85, 1.7, 16), '#ff7a2f', { p: [0, .95, 0] }], [G.cyl(.46, .6, .36, 16), '#ffffff', { p: [0, .95, 0] }], [G.box(2, .2, 2, .08), '#e85a1c', { p: [0, .1, 0] }]], beach: [[G.ball(18, 14), '#ff5d6c', { p: [0, .95, 0], s: .95 }], [G.ball(18, 14), '#ffffff', { p: [0, .95, 0], s: [.5, .99, .99] }], [G.ball(12, 8), '#35a8f0', { p: [0, .95, 0], s: [1, .45, .9] }]],
       volcano: [[G.rock(1, 1), '#3a2747', { p: [0, .8, 0], c2: '#8d5a76' }], [G.box(.2, 1, .2, .05), '#ff9b2e', { p: [.2, 1, -.8], r: [.3, 0, .5], e: 2 }], [G.box(.2, .8, .2, .05), '#ff9b2e', { p: [-.4, .9, -.75], r: [.3, 0, -.4], e: 2 }]], snow: [[G.ball(16, 12), '#cfe6ff', { p: [0, .9, 0], s: 1, c2: '#ffffff' }], [G.ball(12, 8), '#e4f1ff', { p: [.8, .4, .2], s: .45, c2: '#ffffff' }]] }[def.id] || OBST[def.id]();
     solid('cone_' + def.id, cone, true);
     const fa = []; if (th.fauna) { const [kind, n, high] = th.fauna, far = kind === 'butterfly' || kind === 'fish' ? 12 : 26; for (let i = 0; i < n; i++) { const p = t.pos(R() * t.L, (R() < .5 ? -1 : 1) * (9.5 + R() * far)); fa.push(...[p.x, p.y + high * (.55 + R() * .8), p.z, R() * 6.28, 2 + R() * 4, .35 + R() * .5, .85 + R() * .7].map(r3)); } }
-    const { decor, far, shape, ...theme } = th;
-    return { id: def.id, name: def.name, laps: def.laps, pal, theme, L: t.L, ds: t.ds, S: S.flatMap(p => [p.x, p.y, p.z, p.tx, p.tz, p.k, p.slope].map(v => Math.round(v * 1e5) / 1e5)), forks: t.forks, items: t.items.map(i => [i.type, r3(i.s), r3(i.d)]), place: Object.entries(lists).map(([k, v]) => [k.split('|')[0], ...[v]]), fauna: fa, sway: Object.fromEntries(th.decor.filter(d => SWAY[d[0]]).map(d => ['p_' + d[0], SWAY[d[0]]])) };
+    const { decor, far, shape, mount, ...theme } = th;
+    return { id: def.id, name: def.name, laps: def.laps, pal, theme, L: t.L, ds: t.ds, S: S.flatMap(p => [p.x, p.y, p.z, p.tx, p.tz, p.k, p.slope].map(v => Math.round(v * 1e5) / 1e5)), forks: t.forks, items: t.items.map(i => [i.type, r3(i.s), r3(i.d)]), place: Object.entries(lists).map(([k, v]) => [k.split('|')[0], ...[v]]), fauna: fa, sway: Object.fromEntries(th.decor.filter(d => SWAY[d[0]]).flatMap(d => d[0].startsWith('r_') ? (THEMES.VARIANTS[d[0]] || ['']).map(v => [d[0] + v, SWAY[d[0]]]) : [['p_' + d[0], SWAY[d[0]]]])) };
   };
 
   // 貼圖與法線圖

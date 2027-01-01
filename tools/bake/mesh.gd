@@ -20,7 +20,8 @@ func convert_file(from: String, to: String) -> void:
 	var b := FileAccess.get_file_as_bytes(from)
 	var n := b.decode_u32(0)
 	var m := b.decode_u32(4)
-	var surface := b.decode_u32(8) == 1 # 地形與道路：不簡化，接縫才不會裂開
+	var kind := b.decode_u32(8) # 0 造型、1 地形、2 植物、3 岩石
+	var surface := kind == 1 # 地形與道路：不簡化，接縫才不會裂開
 	var o := 12
 	var pos := b.slice(o, o + n * 12).to_float32_array(); o += n * 12
 	var nor := b.slice(o, o + n * 12).to_float32_array(); o += n * 12
@@ -47,10 +48,11 @@ func convert_file(from: String, to: String) -> void:
 			t[i * 4] = tan.x; t[i * 4 + 1] = tan.y; t[i * 4 + 2] = tan.z; t[i * 4 + 3] = -1.0
 		if not from.contains("_g"): t = road_tangents(v, nn, u1, idx)
 		a[Mesh.ARRAY_TANGENT] = t
-	else: a[Mesh.ARRAY_TEX_UV2] = u2
+	elif kind == 3: a[Mesh.ARRAY_TANGENT] = road_tangents(v, nn, u1, idx)
+	elif kind == 0: a[Mesh.ARRAY_TEX_UV2] = u2
 	var im := ImporterMesh.new()
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", 0 if surface else Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
-	if not surface: im.generate_lods(60.0, 60.0, [])
+	if kind == 0 or kind == 3: im.generate_lods(60.0, 60.0, [])
 	ResourceSaver.save(im.get_mesh(), to, ResourceSaver.FLAG_COMPRESS)
 
 func road_tangents(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, idx: PackedInt32Array) -> PackedFloat32Array:

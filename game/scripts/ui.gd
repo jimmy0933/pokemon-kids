@@ -218,12 +218,17 @@ func cost(v: int, size := 15) -> PanelContainer:
 	var p := PanelContainer.new(); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; var s := box(PAPER, 16, 3); s.content_margin_left = 4; s.content_margin_right = 8; s.content_margin_top = 1; s.content_margin_bottom = 2; p.add_theme_stylebox_override("panel", s); var r := row(2); r.add_child(icon("star", size + 4)); r.add_child(text(str(v), size, INK, heavy)); p.add_child(r); return p
 
 # 用同一套 3D 模型即時拍照
+var studio: Environment
 func photo(m: Dictionary, car = null) -> Texture2D:
 	var g: Dictionary = Game.save; var key := "%s %d %s" % [m.id, Game.level(m.id), [car.id, g.paint, g.wheel] if car else ""]
 	if not photos.has(key):
 		var v := SubViewport.new(); v.size = Vector2i(300, 300); v.own_world_3d = true; v.transparent_bg = true; v.msaa_3d = Viewport.MSAA_4X; v.render_target_update_mode = SubViewport.UPDATE_ONCE; lab.add_child(v)
 		var r := Racer.new(); v.add_child(r); r.setup(m, car if car else Game.data.cars[0], Game.by(Game.data.paints, g.paint) if car else null, g.wheel if car else "plain", 1 if car else Game.level(m.id)); r.rotation.y = -.75 if car else -.32; r.animate(.4, .2); r.body.visible = car == null
-		var l := DirectionalLight3D.new(); v.add_child(l); l.look_at_from_position(Vector3(3, 6, 6), Vector3.ZERO); l.light_color = Color("fff1cf"); l.light_energy = .85
+		var l := DirectionalLight3D.new(); v.add_child(l); l.look_at_from_position(Vector3(3, 6, 6), Vector3.ZERO); l.light_color = Color("fff1cf"); l.light_energy = 1.25
+		if not studio: # 照片用的棚燈：拿草原天空當環境光與反射
+			studio = Environment.new(); var p := PanoramaSkyMaterial.new(); p.panorama = World.real("sky_meadow"); studio.sky = Sky.new(); studio.sky.radiance_size = Sky.RADIANCE_SIZE_128; studio.sky.sky_material = p; studio.background_mode = Environment.BG_CLEAR_COLOR
+			studio.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; studio.ambient_light_sky_contribution = 1.0; studio.ambient_light_energy = .7; studio.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; studio.tonemap_mode = Environment.TONE_MAPPER_ACES; studio.tonemap_white = 6.0
+		var we := WorldEnvironment.new(); we.environment = studio; v.add_child(we)
 		var c := Camera3D.new(); v.add_child(c); c.fov = 26 if car else 24; c.look_at_from_position(Vector3(0, 4.2 if car else 2.7, 9.6), Vector3(0, .95 if car else 1.42, 0)); photos[key] = v
 	return photos[key].get_texture()
 

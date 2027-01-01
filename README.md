@@ -1,7 +1,7 @@
 # 怪獸衝衝賽車
 
 給 4 歲以上小朋友玩的直向 3D 賽車遊戲（Android）。全程離線，沒有廣告、登入或課金。
-角色、場景、圖示、音樂與音效都是原創，由程式即時產生。
+角色、車子、圖示、音樂與音效都是原創，由程式產生；天空、地面、樹木與岩石使用 [Poly Haven](https://polyhaven.com) 的掃描素材（CC0）。
 
 ## 玩法
 
@@ -43,6 +43,7 @@
 | `game/shaders/` | 著色器 |
 | `game/assets/` | 由 `tools/bake/` 產生的模型、貼圖、聲音與資料，不要手動修改 |
 | `tools/bake/` | 用程式產生素材：`data.js` 怪獸與價格、`models.js` 怪獸、`cars.js` 車子、`themes.js` 賽道裝飾、`audio.js` 音樂 |
+| `tools/real/` | 下載並精簡 Poly Haven 掃描素材：`fetch.py` 下載、`build.py` 樹木岩石、`surface.py` 天空與表面 |
 
 重新產生素材（需要 Playwright）：先 `node tools/bake/bake.js`，再 `godot --headless --path game -s ../tools/bake/mesh.gd -- 0 1`。
 

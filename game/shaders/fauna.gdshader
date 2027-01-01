@@ -14,4 +14,4 @@ void vertex() {
 	float a = -g; mat3 m = mat3(vec3(cos(a), 0.0, -sin(a)), vec3(0.0, 1.0, 0.0), vec3(sin(a), 0.0, cos(a)));
 	VERTEX = m * v + vec3(cos(g) * r, sin(g * 2.3) * 0.8, sin(g) * r); NORMAL = m * NORMAL;
 }
-void fragment() { ALBEDO = base; ROUGHNESS = 0.5; EMISSION = base * (hemi(NORMAL, INV_VIEW_MATRIX) + max(COLOR.a * 8.0 - 1.0, 0.0)); }
+void fragment() { ALBEDO = base; ROUGHNESS = 0.5; EMISSION = base * max(COLOR.a * 8.0 - 1.0, 0.0); }
