@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d2gnju0wa56tn"
-path="res://.godot/imported/s_moon_dusted_02.webp-98a1d691a017f4b364859511df321c57.ctex"
+path.s3tc="res://.godot/imported/s_moon_dusted_02.webp-98a1d691a017f4b364859511df321c57.s3tc.ctex"
+path.etc2="res://.godot/imported/s_moon_dusted_02.webp-98a1d691a017f4b364859511df321c57.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/real/s_moon_dusted_02.webp"
-dest_files=["res://.godot/imported/s_moon_dusted_02.webp-98a1d691a017f4b364859511df321c57.ctex"]
+dest_files=["res://.godot/imported/s_moon_dusted_02.webp-98a1d691a017f4b364859511df321c57.s3tc.ctex", "res://.godot/imported/s_moon_dusted_02.webp-98a1d691a017f4b364859511df321c57.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

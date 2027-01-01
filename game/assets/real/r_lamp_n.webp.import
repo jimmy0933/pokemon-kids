@@ -3,21 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ri3fovbxcecc"
-path="res://.godot/imported/r_lamp_n.webp-474cad27a87701c1bff41612fde5fb63.ctex"
+path.s3tc="res://.godot/imported/r_lamp_n.webp-474cad27a87701c1bff41612fde5fb63.s3tc.ctex"
+path.etc2="res://.godot/imported/r_lamp_n.webp-474cad27a87701c1bff41612fde5fb63.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/real/r_lamp_n.webp"
-dest_files=["res://.godot/imported/r_lamp_n.webp-474cad27a87701c1bff41612fde5fb63.ctex"]
+dest_files=["res://.godot/imported/r_lamp_n.webp-474cad27a87701c1bff41612fde5fb63.s3tc.ctex", "res://.godot/imported/r_lamp_n.webp-474cad27a87701c1bff41612fde5fb63.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

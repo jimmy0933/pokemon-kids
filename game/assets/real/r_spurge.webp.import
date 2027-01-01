@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckh6lge1hgis2"
-path="res://.godot/imported/r_spurge.webp-4fef6134e37a703953bb19cf86d835c1.ctex"
+path.s3tc="res://.godot/imported/r_spurge.webp-4fef6134e37a703953bb19cf86d835c1.s3tc.ctex"
+path.etc2="res://.godot/imported/r_spurge.webp-4fef6134e37a703953bb19cf86d835c1.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/real/r_spurge.webp"
-dest_files=["res://.godot/imported/r_spurge.webp-4fef6134e37a703953bb19cf86d835c1.ctex"]
+dest_files=["res://.godot/imported/r_spurge.webp-4fef6134e37a703953bb19cf86d835c1.s3tc.ctex", "res://.godot/imported/r_spurge.webp-4fef6134e37a703953bb19cf86d835c1.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

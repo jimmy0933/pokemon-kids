@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cewr55qr43lpu"
-path="res://.godot/imported/r_slab_n.webp-8fb7c70f3e73f4db8fadd2b562dc378f.ctex"
+path.s3tc="res://.godot/imported/r_slab_n.webp-8fb7c70f3e73f4db8fadd2b562dc378f.s3tc.ctex"
+path.etc2="res://.godot/imported/r_slab_n.webp-8fb7c70f3e73f4db8fadd2b562dc378f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/real/r_slab_n.webp"
-dest_files=["res://.godot/imported/r_slab_n.webp-8fb7c70f3e73f4db8fadd2b562dc378f.ctex"]
+dest_files=["res://.godot/imported/r_slab_n.webp-8fb7c70f3e73f4db8fadd2b562dc378f.s3tc.ctex", "res://.godot/imported/r_slab_n.webp-8fb7c70f3e73f4db8fadd2b562dc378f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

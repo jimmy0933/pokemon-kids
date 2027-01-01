@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqhdspxnivj3g"
-path="res://.godot/imported/r_jungle.webp-9f2c1d3c43f7f5d5d36e570abe4739f8.ctex"
+path.s3tc="res://.godot/imported/r_jungle.webp-9f2c1d3c43f7f5d5d36e570abe4739f8.s3tc.ctex"
+path.etc2="res://.godot/imported/r_jungle.webp-9f2c1d3c43f7f5d5d36e570abe4739f8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/real/r_jungle.webp"
-dest_files=["res://.godot/imported/r_jungle.webp-9f2c1d3c43f7f5d5d36e570abe4739f8.ctex"]
+dest_files=["res://.godot/imported/r_jungle.webp-9f2c1d3c43f7f5d5d36e570abe4739f8.s3tc.ctex", "res://.godot/imported/r_jungle.webp-9f2c1d3c43f7f5d5d36e570abe4739f8.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

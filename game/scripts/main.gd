@@ -228,7 +228,7 @@ func _process(dt: float) -> void:
 			for i in 46: var u := randf() * 2 - 1; var a := randf() * TAU; var q := sqrt(1 - u * u); fx.puff(p, Vector3(cos(a) * q, u, sin(a) * q) * (9 + randf() * 2), .85, 1.1, c if i % 4 else "#ffffff", 5, -.4)
 	if race:
 		for c in cars:
-			var p: Track.At = c.o.drive(c.k, track, clock, dt); var gap := track.delta(c.k.prog, race.player.prog); var on: bool = c.k.player or ((gap < -5 or gap > 18) if mode == "result" else gap > -3.4) # 靠近鏡頭的車不顯示，避免擋住主角
+			var p: Track.At = c.o.drive(c.k, track, clock, dt); var gap := track.delta(c.k.prog, race.player.prog); var on: bool = c.k.player or ((gap < -5 or gap > 18) if mode == "result" else gap > -2.2) # 靠近鏡頭的車不顯示，避免擋住主角
 			c.o.visible = on; if on and mode == "race" and gap < 90: trail(c, p, dt)
 		if mode == "result": var k := race.player; var t := track.at(k.prog); var p: Vector3 = cars[0].o.position; var a := clock * .35; cam.fov = 62; cam.look_at_from_position(p + Vector3(t.tx * 9 + sin(a) * 2, 3.2, t.tz * 9 + cos(a) * 2), p - Vector3(0, .6, 0))
 		else: chase(race.player, dt)

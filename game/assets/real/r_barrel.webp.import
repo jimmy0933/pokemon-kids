@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wcm1xbrv2qvr"
-path="res://.godot/imported/r_barrel.webp-39ea8951549cc4516b48d934d454fb45.ctex"
+path.s3tc="res://.godot/imported/r_barrel.webp-39ea8951549cc4516b48d934d454fb45.s3tc.ctex"
+path.etc2="res://.godot/imported/r_barrel.webp-39ea8951549cc4516b48d934d454fb45.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/real/r_barrel.webp"
-dest_files=["res://.godot/imported/r_barrel.webp-39ea8951549cc4516b48d934d454fb45.ctex"]
+dest_files=["res://.godot/imported/r_barrel.webp-39ea8951549cc4516b48d934d454fb45.s3tc.ctex", "res://.godot/imported/r_barrel.webp-39ea8951549cc4516b48d934d454fb45.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

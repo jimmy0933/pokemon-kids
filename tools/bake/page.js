@@ -169,8 +169,6 @@
     g.putImageData(im, 0, 0); img(name, o, 'image/webp', .95);
   }
   out.textures = () => {
-    for (const k of new Set(Object.values(THEMES.THEMES).map(t => t.ground))) { const c = WORLD.groundTex(k); img(`tex/ground_${k}.webp`, c); normalMap(`tex/ground_${k}_n.webp`, c, 5); }
-    for (const d of DATA.TRACKS) { const k = THEMES.THEMES[d.id].road; img(`tex/road_${d.id}.webp`, WORLD.roadSurface(d.pal, k)); normalMap(`tex/road_${d.id}_n.webp`, WORLD.roadSurface({ ...d.pal, line: 'rgba(0,0,0,0)', flat: 1 }, k), ['cobble', 'wafer', 'panel', 'shell'].includes(k) ? 9 : 5); }
     const cv = (n, w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); img(`tex/${n}.webp`, c); };
     cv('banner', 1024, 160, (g, w, h) => { g.fillStyle = '#2a2140'; g.fillRect(0, 0, w, h); for (let x = 0; x < 32; x++) for (let y = 0; y < 5; y++) if ((x + y) % 2 && (x < 5 || x > 26)) { g.fillStyle = '#fff'; g.fillRect(x * 32, y * 32, 32, 32); } g.fillStyle = '#ffd23f'; g.font = '900 122px Round'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('怪獸衝衝', w / 2, h / 2 + 4); });
     cv('arrow', 512, 256, g => { g.scale(2, 2); g.fillStyle = '#ffd23f'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#2a2140'; for (const [x, s] of [[70, -1], [186, 1]]) { g.beginPath(); g.moveTo(x + s * 42, 64); g.lineTo(x - s * 12, 18); g.lineTo(x - s * 12, 46); g.lineTo(x - s * 40, 46); g.lineTo(x - s * 40, 82); g.lineTo(x - s * 12, 82); g.lineTo(x - s * 12, 110); g.closePath(); g.fill(); } });

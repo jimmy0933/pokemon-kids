@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://gon0qkc1u6uo"
-path="res://.godot/imported/r_fira.webp-047291c251348eae2a86b569f5421ecf.ctex"
+path.s3tc="res://.godot/imported/r_fira.webp-047291c251348eae2a86b569f5421ecf.s3tc.ctex"
+path.etc2="res://.godot/imported/r_fira.webp-047291c251348eae2a86b569f5421ecf.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/real/r_fira.webp"
-dest_files=["res://.godot/imported/r_fira.webp-047291c251348eae2a86b569f5421ecf.ctex"]
+dest_files=["res://.godot/imported/r_fira.webp-047291c251348eae2a86b569f5421ecf.s3tc.ctex", "res://.godot/imported/r_fira.webp-047291c251348eae2a86b569f5421ecf.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

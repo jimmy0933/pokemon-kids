@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ciid4vs3kp2h0"
-path="res://.godot/imported/r_moon1.webp-06a2948dd82d0d723dd68a79d6c4b1bd.ctex"
+path.s3tc="res://.godot/imported/r_moon1.webp-06a2948dd82d0d723dd68a79d6c4b1bd.s3tc.ctex"
+path.etc2="res://.godot/imported/r_moon1.webp-06a2948dd82d0d723dd68a79d6c4b1bd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/real/r_moon1.webp"
-dest_files=["res://.godot/imported/r_moon1.webp-06a2948dd82d0d723dd68a79d6c4b1bd.ctex"]
+dest_files=["res://.godot/imported/r_moon1.webp-06a2948dd82d0d723dd68a79d6c4b1bd.s3tc.ctex", "res://.godot/imported/r_moon1.webp-06a2948dd82d0d723dd68a79d6c4b1bd.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

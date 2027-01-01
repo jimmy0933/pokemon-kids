@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rdx7x8ojx31f"
-path="res://.godot/imported/s_lichen_rock.webp-94c9bb4c3004e6e898b97405e5e67dce.ctex"
+path.s3tc="res://.godot/imported/s_lichen_rock.webp-94c9bb4c3004e6e898b97405e5e67dce.s3tc.ctex"
+path.etc2="res://.godot/imported/s_lichen_rock.webp-94c9bb4c3004e6e898b97405e5e67dce.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/real/s_lichen_rock.webp"
-dest_files=["res://.godot/imported/s_lichen_rock.webp-94c9bb4c3004e6e898b97405e5e67dce.ctex"]
+dest_files=["res://.godot/imported/s_lichen_rock.webp-94c9bb4c3004e6e898b97405e5e67dce.s3tc.ctex", "res://.godot/imported/s_lichen_rock.webp-94c9bb4c3004e6e898b97405e5e67dce.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
